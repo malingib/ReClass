@@ -237,7 +237,7 @@ Deno.serve(async (req) => {
     }
     const callbackToken = `${crypto.randomUUID()}.${crypto.randomUUID()}`;
     const callbackTokenHash = await sha256Hex(callbackToken);
-    const callback = `${public_url.replace(/\\/+$/, '')}/functions/v1/mpesa-callback?token=${encodeURIComponent(callbackToken)}`;
+    const callback = `${public_url.replace(/\/+$/, '')}/functions/v1/mpesa-callback?token=${encodeURIComponent(callbackToken)}`;
 
     // Pre-insert checkout request BEFORE STK push so a crash after
     // provider acceptance still has local tracking for reconciliation.
