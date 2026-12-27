@@ -147,7 +147,7 @@ Deno.serve(async (req) => {
       await supabase.rpc('fail_reclass_paybill_transaction', { p_transaction_id: transactionId, p_reason: 'callback_token_persistence_failed' });
       return internalError(req);
     }
-    const callbackUrl = `${public_url.replace(/\\/+$/, '')}/functions/v1/reclass-mpesa-callback?token=${encodeURIComponent(callbackToken)}`;
+    const callbackUrl = `${public_url.replace(/\/+$/, '')}/functions/v1/reclass-mpesa-callback?token=${encodeURIComponent(callbackToken)}`;
     const stkResponse = await fetchWithRetry(`${base}/mpesa/stkpush/v1/processrequest`, {
       method: 'POST',
       headers: {
