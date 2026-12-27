@@ -1,3 +1,20 @@
+-- Bootstrap role helper required by the policies in this migration.
+-- This definition is later retained and permission-scoped by the following
+-- Phase 2E RPC privilege migration.
+create or replace function public.current_user_has_role(p_role text)
+returns boolean
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select exists (
+    select 1 from public.user_roles ur
+    where ur.user_id = auth.uid()
+      and ur.role = p_role
+  );
+$$;
+
 -- Phase 2E: ReClass database authorization hardening
 -- Bootstrap helpers are defined before policies reference them. Later
 -- assignment-aware migrations replace these definitions with the stricter
