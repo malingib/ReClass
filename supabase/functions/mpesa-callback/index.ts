@@ -1,7 +1,16 @@
-import { getServiceClient } from '../_shared/supabase.ts';
-import { json, badRequest, internalError, handleOptions } from '../_shared/response.ts';
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 
-const supabase = getServiceClient();
+const supabaseUrl = Deno.env.get('SUPABASE_URL');
+const serviceRoleKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
+if (!supabaseUrl || !serviceRoleKey) throw new Error('Supabase service configuration is missing');
+const supabase = createClient(supabaseUrl, serviceRoleKey);
+
+function json(body: Record<string, unknown>, status = 200, _req?: Request): Response {
+  return new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
+}
+function badRequest(code: string, req?: Request): Response { return json({ error: code }, 400, req); }
+function internalError(req?: Request): Response { return json({ error: 'INTERNAL_ERROR' }, 500, req); }
+function handleOptions(_req?: Request): Response { return new Response('ok', { status: 200 }); }
 const MAX_BODY_BYTES = 10_240;
 
 type CallbackItem = { Name?: string; Value?: string | number };
