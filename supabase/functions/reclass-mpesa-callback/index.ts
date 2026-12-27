@@ -31,7 +31,7 @@ function metadataValue(stk: StkCallback, name: string): string | number | null {
   return stk.CallbackMetadata?.Item?.find((entry) => entry?.Name === name)?.Value ?? null;
 }
 function normalizePhone(value: string): string {
-  return value.replace(/\\D/g, '');
+  return value.replace(/\D/g, '');
 }
 
 Deno.serve(async (req) => {
