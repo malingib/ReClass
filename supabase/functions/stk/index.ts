@@ -32,6 +32,11 @@ function recordDarajaFailure(): void {
   stkMetrics.darajaFailures++;
 }
 
+async function sha256Hex(value: string): Promise<string> {
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(value));
+  return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, '0')).join('');
+}
+
 async function fetchWithRetry(url: string, opts: RequestInit, attempt = 0): Promise<Response> {
   try {
     return await fetch(url, opts);
@@ -170,14 +175,16 @@ Deno.serve(async (req) => {
       console.error('[stk] PUBLIC_URL not configured');
       return internalError(req);
     }
-    const callback = `${public_url}/functions/v1/mpesa-callback`;
+    const callbackToken = `${crypto.randomUUID()}.${crypto.randomUUID()}`;
+    const callbackTokenHash = await sha256Hex(callbackToken);
+    const callback = `${public_url.replace(/\\/+$/, '')}/functions/v1/mpesa-callback?token=${encodeURIComponent(callbackToken)}`;
 
     // Pre-insert checkout request BEFORE STK push so a crash after
     // provider acceptance still has local tracking for reconciliation.
     const checkoutId = crypto.randomUUID();
     const { error: checkoutInsertError } = await supabase.from('checkout_requests').insert({
       fee_type_id, student_id, checkout_id: checkoutId,
-      amount, phone: payPhone, status: 'pending',
+      amount, phone: payPhone, status: 'pending', callback_token_hash: callbackTokenHash,
     });
     if (checkoutInsertError) {
       // The database has a partial unique index for one pending request per
@@ -213,7 +220,7 @@ Deno.serve(async (req) => {
       return internalError(req);
     }
 
-    if (stk.ResponseCode !== '0') {
+    if (stk.ResponseCode !== '0' || typeof stk.CheckoutRequestID !== 'string' || !stk.CheckoutRequestID) {
       await supabase.from('checkout_requests')
         .update({ status: 'failed', reason: stk.ResponseDescription ?? 'STK rejected' })
         .eq('checkout_id', checkoutId);
