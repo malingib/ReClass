@@ -160,6 +160,15 @@ policy = "per_worker"
 inspector_port = 8083
 deno_version = 2
 
+# Daraja invokes the school-fee callback without a Supabase user JWT.
+# The function validates its one-time checkout token before reconciliation.
+[functions.mpesa-callback]
+verify_jwt = false
+
+# STK initiation is a user-facing operation and requires a valid Supabase JWT.
+[functions.stk]
+verify_jwt = true
+
 # Daraja invokes this endpoint without a Supabase user JWT. The function itself
 # uses the service-role client and performs transaction lookup/reconciliation.
 [functions.reclass-mpesa-callback]
