@@ -1,7 +1,67 @@
-import { getServiceClient } from '../_shared/supabase.ts';
-import { verifyAuth } from '../_shared/auth.ts';
-import { json, badRequest, unauthorized, forbidden, notFound, handleOptions, internalError } from '../_shared/response.ts';
-import { getPlatformConfig } from '../_shared/platform-config.ts';
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+
+const allowedOrigins = [
+  Deno.env.get('PUBLIC_URL') ?? '',
+  'http://localhost:5173',
+  'http://127.0.0.1:5173',
+  'https://app.reclass.co.ke',
+  'https://staging.reclass.co.ke',
+].filter(Boolean);
+
+function corsHeaders(req?: Request): Record<string, string> {
+  const origin = req?.headers.get('origin') ?? '';
+  return {
+    'Access-Control-Allow-Origin': allowedOrigins.includes(origin) ? origin : (allowedOrigins[0] || '*'),
+    'Access-Control-Allow-Methods': 'POST, OPTIONS',
+    'Access-Control-Allow-Headers': 'Content-Type, Authorization, apikey, X-Client-Info',
+  };
+}
+function json(body: Record<string, unknown>, status = 200, req?: Request): Response {
+  return new Response(JSON.stringify(body), { status, headers: { ...corsHeaders(req), 'Content-Type': 'application/json' } });
+}
+function badRequest(code: string, req?: Request): Response { return json({ error: code }, 400, req); }
+function unauthorized(req?: Request): Response { return json({ error: 'UNAUTHORIZED' }, 401, req); }
+function forbidden(req?: Request): Response { return json({ error: 'FORBIDDEN' }, 403, req); }
+function notFound(code = 'NOT_FOUND', req?: Request): Response { return json({ error: code }, 404, req); }
+function internalError(req?: Request): Response { return json({ error: 'INTERNAL_ERROR' }, 500, req); }
+function handleOptions(req: Request): Response { return new Response('ok', { headers: corsHeaders(req) }); }
+
+const supabaseUrl = Deno.env.get('SUPABASE_URL');
+const serviceRoleKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
+const anonKey = Deno.env.get('SUPABASE_ANON_KEY');
+if (!supabaseUrl || !serviceRoleKey || !anonKey) throw new Error('Supabase service configuration is missing');
+const supabase = createClient(supabaseUrl, serviceRoleKey);
+
+async function verifyAuth(authorization: string | null): Promise<{ id: string } | null> {
+  if (!authorization) return null;
+  const token = authorization.replace(/^Bearer\\s+/i, '');
+  if (!token) return null;
+  const userClient = createClient(supabaseUrl!, anonKey!, {
+    global: { headers: { Authorization: `Bearer ${token}` } },
+  });
+  const { data, error } = await userClient.auth.getUser();
+  if (error || !data.user) return null;
+  return { id: data.user.id };
+}
+
+async function getPlatformConfig(_sb: ReturnType<typeof createClient>, keys: string[]): Promise<Record<string, string>> {
+  const out: Record<string, string> = {};
+  for (const key of keys) {
+    const envValue = Deno.env.get(key.toUpperCase());
+    if (envValue) out[key] = envValue;
+  }
+  const missing = keys.filter((key) => !(key in out));
+  if (missing.length) {
+    const { data, error } = await supabase.rpc('get_platform_config');
+    if (!error && data && typeof data === 'object') {
+      for (const key of missing) {
+        const value = (data as Record<string, unknown>)[key];
+        if (typeof value === 'string' && value) out[key] = value;
+      }
+    }
+  }
+  return out;
+}
 const MAX_RETRIES = 3;
 const BASE_DELAY_MS = 500;
 
