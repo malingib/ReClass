@@ -122,7 +122,7 @@ Deno.serve(async (req) => {
       return json({ error: 'amount_mismatch' }, 409, req);
     }
 
-    const expectedPhone = String(checkout.phone ?? '').replace(/\\D/g, '');
+    const expectedPhone = String(checkout.phone ?? '').replace(/\D/g, '');
     const actualPhone = phone.replace(/\\D/g, '');
     if (!expectedPhone || !actualPhone || expectedPhone !== actualPhone) {
       return json({ error: 'phone_mismatch' }, 409, req);
