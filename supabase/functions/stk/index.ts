@@ -34,7 +34,7 @@ const supabase = createClient(supabaseUrl, serviceRoleKey);
 
 async function verifyAuth(authorization: string | null): Promise<{ id: string } | null> {
   if (!authorization) return null;
-  const token = authorization.replace(/^Bearer\\s+/i, '');
+  const token = authorization.replace(/^Bearer\s+/i, '');
   if (!token) return null;
   const userClient = createClient(supabaseUrl!, anonKey!, {
     global: { headers: { Authorization: `Bearer ${token}` } },
