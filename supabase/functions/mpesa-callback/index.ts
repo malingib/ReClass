@@ -1,197 +1,204 @@
 import { getServiceClient } from '../_shared/supabase.ts';
-import { json, badRequest, unauthorized, internalError } from '../_shared/response.ts';
-import { getPlatformConfig } from '../_shared/platform-config.ts';
-import { verifySecret } from '../_shared/auth.ts';
+import { json, badRequest, internalError, handleOptions } from '../_shared/response.ts';
 
 const supabase = getServiceClient();
 const MAX_BODY_BYTES = 10_240;
 
+type CallbackItem = { Name?: string; Value?: string | number };
+type StkCallback = {
+  CheckoutRequestID?: string;
+  ResultCode?: number;
+  ResultDesc?: string;
+  CallbackMetadata?: { Item?: CallbackItem[] };
+};
+
+async function sha256Hex(value: string): Promise<string> {
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(value));
+  return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, '0')).join('');
+}
+
+function constantTimeEqual(left: string, right: string): boolean {
+  if (left.length !== right.length) return false;
+  let diff = 0;
+  for (let i = 0; i < left.length; i++) diff |= left.charCodeAt(i) ^ right.charCodeAt(i);
+  return diff === 0;
+}
+
+function metadataValue(stk: StkCallback, name: string): string | number | null {
+  const item = stk.CallbackMetadata?.Item?.find((entry) => entry?.Name === name);
+  return item?.Value ?? null;
+}
+
 Deno.serve(async (req) => {
+  if (req.method === 'OPTIONS') return handleOptions(req);
+  if (req.method !== 'POST') return json({ error: 'method_not_allowed' }, 405, req);
+
   try {
-    if (req.method !== 'POST') {
-      return json({ error: 'method_not_allowed' }, 405, req);
+    // Daraja cannot attach a custom Authorization or x-callback-secret header.
+    // Each STK request therefore receives a random, checkout-bound URL token;
+    // only its SHA-256 hash is stored in the database.
+    const suppliedToken = new URL(req.url).searchParams.get('token') ?? '';
+    if (suppliedToken.length < 48 || suppliedToken.length > 200) {
+      return json({ error: 'unauthorized' }, 401, req);
     }
 
-    // Enforce callback secret (fail closed when absent). Resolved from the
-    // platform admin's DB config, falling back to the env var.
-    const { mpesa_callback_secret: callbackSecret } = await getPlatformConfig(supabase, ['mpesa_callback_secret']);
-    if (!callbackSecret) {
-      console.error('mpesa-callback: MPESA_CALLBACK_SECRET not configured');
-      return internalError(req);
-    }
-    const actual = req.headers.get('x-callback-secret') ?? '';
-    if (!(await verifySecret(actual, callbackSecret))) {
-      return unauthorized(req);
-    }
-
-    // Limit body size (enforce on actual bytes, not just the advisory header,
-    // so chunked requests cannot bypass the cap).
-    const cl = parseInt(req.headers.get('content-length') ?? '0', 10);
-    if (cl > MAX_BODY_BYTES) return badRequest('body_too_large', req);
-
-    const raw = await req.text().catch(() => null);
-    if (raw === null) return badRequest('invalid_callback', req);
-    if (new TextEncoder().encode(raw).length > MAX_BODY_BYTES) {
+    const contentLength = Number.parseInt(req.headers.get('content-length') ?? '0', 10);
+    if (Number.isFinite(contentLength) && contentLength > MAX_BODY_BYTES) {
       return badRequest('body_too_large', req);
     }
 
-    const body = JSON.parse(raw);
-    const stk = body?.Body?.stkCallback ?? {};
-    const CheckoutRequestID = stk.CheckoutRequestID;
-    const ResultCode = stk.ResultCode;
-    const ResultDesc = stk.ResultDesc;
-    const metadata = Array.isArray(stk.CallbackMetadata?.Item) ? stk.CallbackMetadata.Item : [];
-    const getMeta = (name: string) => metadata.find((item) => item?.Name === name)?.Value;
-    const amount = Number(getMeta('Amount') ?? stk.Amount);
-    const phone = String(getMeta('PhoneNumber') ?? stk.PhoneNumber ?? '');
-    // The account reference the payer used: admission number for eShule STK
-    // pushes AND manual paybill deposits (Lipa na M-Pesa) typed at the till.
-    const billRef = String(getMeta('BillRefNumber') ?? '').trim();
+    const rawText = await req.text().catch(() => null);
+    if (rawText === null) return badRequest('invalid_callback', req);
+    if (new TextEncoder().encode(rawText).length > MAX_BODY_BYTES) {
+      return badRequest('body_too_large', req);
+    }
 
-    if (!CheckoutRequestID || ResultCode === undefined)
+    let payload: { Body?: { stkCallback?: StkCallback } };
+    try {
+      payload = JSON.parse(rawText);
+    } catch {
       return badRequest('invalid_callback', req);
-
-    if (ResultCode !== 0) {
-      await supabase.from('checkout_requests').update({ status: 'failed', reason: String(ResultDesc ?? '') })
-        .eq('checkout_id', CheckoutRequestID);
-      return json({ status: 'failed', reason: ResultDesc }, 200, req);
     }
 
-    // Fast path: app-initiated STK push — the checkout row already knows the
-    // student + fee. (Manual paybill deposits have NO checkout row.)
-    const { data: cr, error: e } = await supabase.from('checkout_requests')
-      .select('id, fee_type_id, student_id, amount, phone, status').eq('checkout_id', CheckoutRequestID).single();
+    const stk = payload?.Body?.stkCallback;
+    const checkoutId = typeof stk?.CheckoutRequestID === 'string' ? stk.CheckoutRequestID.trim() : '';
+    if (!checkoutId || typeof stk?.ResultCode !== 'number') {
+      return badRequest('invalid_callback', req);
+    }
 
-    if (!e && cr) {
-      if (cr.status === 'completed')
-        return json({ status: 'already_reconciled' }, 200, req);
+    const { data: checkout, error: lookupError } = await supabase
+      .from('checkout_requests')
+      .select('id,fee_type_id,student_id,amount,phone,status,callback_token_hash')
+      .eq('checkout_id', checkoutId)
+      .maybeSingle();
 
-      if (!Number.isFinite(amount) || amount !== Number(cr.amount)) {
-        await supabase.from('checkout_requests').update({ status: 'failed', reason: 'amount_mismatch' }).eq('id', cr.id);
-        return json({ status: 'amount_mismatch' }, 409, req);
+    if (lookupError) {
+      console.error('[mpesa-callback] checkout lookup failed:', lookupError.message);
+      return internalError(req);
+    }
+    if (!checkout?.callback_token_hash) {
+      return json({ error: 'checkout_not_found' }, 404, req);
+    }
+
+    const suppliedHash = await sha256Hex(suppliedToken);
+    if (!constantTimeEqual(suppliedHash, checkout.callback_token_hash)) {
+      return json({ error: 'unauthorized' }, 401, req);
+    }
+
+    if (checkout.status === 'completed') {
+      return json({ status: 'already_reconciled' }, 200, req);
+    }
+    if (checkout.status === 'failed') {
+      return json({ status: 'already_failed' }, 200, req);
+    }
+
+    if (stk.ResultCode !== 0) {
+      const { error } = await supabase
+        .from('checkout_requests')
+        .update({ status: 'failed', reason: String(stk.ResultDesc ?? 'M-Pesa STK failed').slice(0, 500) })
+        .eq('id', checkout.id)
+        .neq('status', 'completed');
+      if (error) {
+        console.error('[mpesa-callback] failure transition failed:', error.message);
+        return internalError(req);
       }
+      return json({ status: 'failed' }, 200, req);
+    }
 
-      const expectedPhone = String(cr.phone ?? '').replace(/\D/g, '');
-      const actualPhone = phone.replace(/\D/g, '');
-      if (!expectedPhone || !actualPhone || expectedPhone !== actualPhone) {
-        await supabase.from('checkout_requests').update({ status: 'failed', reason: 'phone_mismatch' }).eq('id', cr.id);
-        return json({ status: 'phone_mismatch' }, 409, req);
-      }
+    const amountValue = metadataValue(stk, 'Amount');
+    const phoneValue = metadataValue(stk, 'PhoneNumber');
+    const amount = typeof amountValue === 'number' ? amountValue : Number(amountValue);
+    const phone = phoneValue === null ? '' : String(phoneValue);
+    if (!Number.isFinite(amount) || amount !== Number(checkout.amount)) {
+      return json({ error: 'amount_mismatch' }, 409, req);
+    }
 
-      // Reconcile with the checkout's student context (v3 RPC stamps it).
-      // Domain is derived from the checkout's fee type, NOT hardcoded, so
-      // school-fee STK pushes are stamped correctly.
-      let checkoutDomain = 'remedial';
-      if (cr.fee_type_id) {
-        const { data: ft } = await supabase.from('fee_types')
-          .select('domain')
-          .eq('id', cr.fee_type_id)
-          .maybeSingle();
-        if (ft?.domain === 'school' || ft?.domain === 'remedial') checkoutDomain = ft.domain;
-      }
-      const { data: rec } = await supabase.rpc('reconcile_payment', {
-        p_checkout_id: CheckoutRequestID, p_amount: cr.amount,
-        p_phone: phone,
-        p_student_id: cr.student_id, p_fee_type_id: cr.fee_type_id, p_domain: checkoutDomain,
-      });
+    const expectedPhone = String(checkout.phone ?? '').replace(/\\D/g, '');
+    const actualPhone = phone.replace(/\\D/g, '');
+    if (!expectedPhone || !actualPhone || expectedPhone !== actualPhone) {
+      return json({ error: 'phone_mismatch' }, 409, req);
+    }
 
-      if (rec?.status !== 'completed' && rec?.status !== 'duplicate') {
-        await supabase.from('checkout_requests').update({ status: 'failed', reason: rec?.status ?? 'reconciliation_failed' }).eq('id', cr.id);
-        return json(rec ?? { status: 'reconciliation_failed' }, 409, req);
-      }
-
-      // Attach the student + fee context to the receipt (payments are receipts).
-      const { data: payment } = await supabase
-        .from('payments')
-        .select('id')
-        .eq('mpesa_checkout_id', CheckoutRequestID)
+    let domain = 'remedial';
+    if (checkout.fee_type_id) {
+      const { data: feeType, error: feeError } = await supabase
+        .from('fee_types')
+        .select('domain')
+        .eq('id', checkout.fee_type_id)
         .maybeSingle();
-      if (payment) {
-        // Deterministic receipt number so a retried callback can't mint a
-        // different receipt for the same payment. Built from stable inputs.
-        await supabase.from('payments').update({
-          student_id: cr.student_id,
-          fee_type_id: cr.fee_type_id,
-          domain: checkoutDomain,
-          receipt_no: `RCP-${new Date().toISOString().slice(0, 10).replace(/-/g, '')}-${CheckoutRequestID.slice(0, 5).toUpperCase()}`,
-        }).eq('id', payment.id);
+      if (feeError) {
+        console.error('[mpesa-callback] fee type lookup failed:', feeError.message);
+        return internalError(req);
       }
-
-      await supabase.from('checkout_requests').update({ status: 'completed' }).eq('id', cr.id);
-
-      await enqueueReceiptSms(payment?.id ?? cr.id, phone, cr.amount);
-      return json(rec, 200, req);
+      if (feeType?.domain === 'school' || feeType?.domain === 'remedial') domain = feeType.domain;
     }
 
-    // ── Manual paybill deposit (no checkout row) — route by BillRefNumber ──
-    // BillRefNumber = admission number (eShule convention). Resolve the student
-    // and reconcile in one shot. Unresolvable account references are parked in
-    // the unmatched queue (admin/bursar UI) so no money is lost — the school
-    // reconciles them manually from the M-Pesa statement.
-    if (billRef) {
-      const { data: student } = await supabase.from('students')
-        .select('id')
-        .eq('admission_no', billRef)
-        .maybeSingle();
-      if (student) {
-        // Best-effort fee context: try a fee type matching the amount.
-        const { data: feeType } = await supabase.from('fee_types')
-          .select('id, domain')
-          .eq('amount', amount)
-          .is('deleted_at', null)
-          .limit(1)
-          .maybeSingle();
-        const feeTypeId = feeType?.id ?? null;
-        const domain = feeType?.domain === 'school' ? 'school' : 'remedial';
-        const { data: rec } = await supabase.rpc('reconcile_payment', {
-          p_checkout_id: CheckoutRequestID, p_amount: amount,
-          p_phone: phone,
-          p_student_id: student.id, p_fee_type_id: feeTypeId, p_domain: domain,
-        });
-        if (rec?.status !== 'completed' && rec?.status !== 'duplicate') {
-          return json(rec ?? { status: 'reconciliation_failed' }, 409, req);
-        }
-        const { data: payment } = await supabase
-          .from('payments').select('id')
-          .eq('mpesa_checkout_id', CheckoutRequestID).maybeSingle();
-        if (payment) {
-          await supabase.from('payments').update({
-            receipt_no: `RCP-${new Date().toISOString().slice(0, 10).replace(/-/g, '')}-${CheckoutRequestID.slice(0, 5).toUpperCase()}`,
-          }).eq('id', payment.id);
-          await enqueueReceiptSms(payment.id, phone, amount);
-        }
-        return json(rec, 200, req);
-      }
-      // Unknown admission number → park the deposit in the unmatched queue so
-      // the school can match it from the M-Pesa statement (admin/bursar UI),
-      // without losing the money.
-      const mpesaReceipt = String(getMeta('MpesaReceiptNumber') ?? '');
-      await supabase.from('unmatched_payments').insert({
-        checkout_id: CheckoutRequestID, mpesa_receipt: mpesaReceipt || null,
-        amount, phone, bill_ref: billRef || null,
-      }).then((r) => {
-        if (r.error) console.error('[mpesa-callback] unmatched insert failed:', r.error.message);
-      });
-      console.warn(`[mpesa-callback] unmatched manual deposit parked: billRef=${billRef} amount=${amount} checkout=${CheckoutRequestID}`);
-      return json({ status: 'unmatched_admission', billRef }, 200, req);
+    const { data: reconciliation, error: reconcileError } = await supabase.rpc('reconcile_payment', {
+      p_checkout_id: checkoutId,
+      p_amount: checkout.amount,
+      p_phone: phone,
+      p_student_id: checkout.student_id,
+      p_fee_type_id: checkout.fee_type_id,
+      p_domain: domain,
+    });
+    if (reconcileError || !['completed', 'duplicate'].includes(reconciliation?.status ?? '')) {
+      console.error('[mpesa-callback] reconciliation failed:', reconcileError?.message ?? reconciliation?.status);
+      return internalError(req);
     }
 
-    // No account reference at all — nothing to route by.
-    console.warn(`[mpesa-callback] manual deposit without BillRefNumber: amount=${amount} checkout=${CheckoutRequestID}`);
-    return json({ status: 'missing_bill_ref' }, 200, req);
-  } catch {
+    const { data: payment, error: paymentLookupError } = await supabase
+      .from('payments')
+      .select('id,receipt_no')
+      .eq('mpesa_checkout_id', checkoutId)
+      .maybeSingle();
+    if (paymentLookupError || !payment) {
+      console.error('[mpesa-callback] reconciled payment lookup failed:', paymentLookupError?.message ?? 'not_found');
+      return internalError(req);
+    }
+
+    const receiptNumber = payment.receipt_no
+      ?? `RCP-${new Date().toISOString().slice(0, 10).replace(/-/g, '')}-${checkoutId.slice(0, 5).toUpperCase()}`;
+    const { error: receiptError } = await supabase
+      .from('payments')
+      .update({
+        student_id: checkout.student_id,
+        fee_type_id: checkout.fee_type_id,
+        domain,
+        receipt_no: receiptNumber,
+      })
+      .eq('id', payment.id);
+    if (receiptError) {
+      console.error('[mpesa-callback] receipt update failed:', receiptError.message);
+      return internalError(req);
+    }
+
+    const { error: completionError } = await supabase
+      .from('checkout_requests')
+      .update({ status: 'completed', reason: null })
+      .eq('id', checkout.id);
+    if (completionError) {
+      console.error('[mpesa-callback] checkout completion failed:', completionError.message);
+      return internalError(req);
+    }
+
+    await enqueueReceiptSms(payment.id, phone, Number(checkout.amount));
+    return json({ status: reconciliation.status, payment_id: payment.id }, 200, req);
+  } catch (error) {
+    console.error('[mpesa-callback] unexpected error:', error instanceof Error ? error.message : String(error));
     return internalError(req);
   }
 });
 
-/** Enqueue an SMS receipt notification when the school has the toggle on. */
+/** Enqueue an SMS receipt notification when the school toggle is enabled. */
 async function enqueueReceiptSms(relatedId: string, phone: string, amount: number) {
   try {
-    const { data: receiptOn } = await supabase.rpc('school_setting_enabled',
-      { p_key: 'sms_payment_receipt' });
-    if (!receiptOn) return;
+    const { data: receiptOn, error: settingError } = await supabase.rpc('school_setting_enabled', {
+      p_key: 'sms_payment_receipt',
+    });
+    if (settingError || !receiptOn) return;
+
     const externalId = `mpesa-receipt:${relatedId}`;
-    const { data: existing } = await supabase
+    const { data: existing, error: lookupError } = await supabase
       .from('notifications')
       .select('id')
       .eq('channel', 'sms')
@@ -199,17 +206,21 @@ async function enqueueReceiptSms(relatedId: string, phone: string, amount: numbe
       .eq('related_type', 'payment')
       .eq('related_id', relatedId)
       .maybeSingle();
-    if (existing) return;
+    if (lookupError || existing) return;
 
     const { error } = await supabase.from('notifications').insert({
-      related_type: 'payment', related_id: relatedId, channel: 'sms',
+      related_type: 'payment',
+      related_id: relatedId,
+      channel: 'sms',
       external_id: externalId,
       recipient: phone,
       body: `eShule: Payment of KES ${amount} received. Receipt: ${relatedId.slice(0, 8)}`,
       status: 'queued',
     });
-    if (error && error.code !== '23505') throw error;
-  } catch (err) {
-    console.error('enqueueReceiptSms failed:', (err as Error).message);
+    if (error && error.code !== '23505') {
+      console.error('[mpesa-callback] receipt SMS enqueue failed:', error.message);
+    }
+  } catch (error) {
+    console.error('[mpesa-callback] receipt SMS enqueue failed:', error instanceof Error ? error.message : String(error));
   }
 }
