@@ -44,7 +44,7 @@ async function verifyAuth(authorization: string | null): Promise<{ id: string } 
   return { id: data.user.id };
 }
 
-async function getPlatformConfig(_sb: ReturnType<typeof createClient>, keys: string[]): Promise<Record<string, string>> {
+async function getPlatformConfig(keys: string[]): Promise<Record<string, string>> {
   const out: Record<string, string> = {};
   for (const key of keys) {
     const envValue = Deno.env.get(key.toUpperCase());
@@ -230,7 +230,7 @@ Deno.serve(async (req) => {
 
     const ts = new Date().toISOString().replace(/[-:.TZ]/g, '').slice(0, 14);
     const pwd = btoa(`${secrets.passkey}${secrets.shortcode}${ts}`);
-    const { public_url } = await getPlatformConfig(supabase, ['public_url']);
+    const { public_url } = await getPlatformConfig(['public_url']);
     if (!public_url) {
       console.error('[stk] PUBLIC_URL not configured');
       return internalError(req);
