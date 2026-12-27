@@ -1,7 +1,56 @@
-import { getServiceClient } from '../_shared/supabase.ts';
-import { verifyAuth } from '../_shared/auth.ts';
-import { badRequest, handleOptions, internalError, json, unauthorized } from '../_shared/response.ts';
-import { getPlatformConfig } from '../_shared/platform-config.ts';
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+
+const allowedOrigins = [Deno.env.get('PUBLIC_URL') ?? '', 'http://localhost:5173', 'http://127.0.0.1:5173', 'https://app.reclass.co.ke', 'https://staging.reclass.co.ke'].filter(Boolean);
+function corsHeaders(req?: Request): Record<string, string> {
+  const origin = req?.headers.get('origin') ?? '';
+  return { 'Access-Control-Allow-Origin': allowedOrigins.includes(origin) ? origin : (allowedOrigins[0] || '*'), 'Access-Control-Allow-Methods': 'POST, OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type, Authorization, apikey, X-Client-Info' };
+}
+function json(body: Record<string, unknown>, status = 200, req?: Request): Response {
+  return new Response(JSON.stringify(body), { status, headers: { ...corsHeaders(req), 'Content-Type': 'application/json' } });
+}
+function badRequest(code: string, req?: Request): Response { return json({ error: code }, 400, req); }
+function unauthorized(req?: Request): Response { return json({ error: 'UNAUTHORIZED' }, 401, req); }
+function internalError(req?: Request): Response { return json({ error: 'INTERNAL_ERROR' }, 500, req); }
+function handleOptions(req: Request): Response { return new Response('ok', { headers: corsHeaders(req) }); }
+
+const supabaseUrl = Deno.env.get('SUPABASE_URL');
+const serviceRoleKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
+const anonKey = Deno.env.get('SUPABASE_ANON_KEY');
+if (!supabaseUrl || !serviceRoleKey || !anonKey) throw new Error('Supabase service configuration is missing');
+const supabase = createClient(supabaseUrl, serviceRoleKey);
+
+async function verifyAuth(authorization: string | null): Promise<{ id: string } | null> {
+  if (!authorization) return null;
+  const token = authorization.replace(/^Bearer\\s+/i, '');
+  if (!token) return null;
+  const userClient = createClient(supabaseUrl!, anonKey!, { global: { headers: { Authorization: `Bearer ${token}` } } });
+  const { data, error } = await userClient.auth.getUser();
+  return error || !data.user ? null : { id: data.user.id };
+}
+
+async function getPlatformConfig(keys: string[]): Promise<Record<string, string>> {
+  const out: Record<string, string> = {};
+  for (const key of keys) {
+    const value = Deno.env.get(key.toUpperCase());
+    if (value) out[key] = value;
+  }
+  const missing = keys.filter((key) => !(key in out));
+  if (missing.length) {
+    const { data, error } = await supabase.rpc('get_platform_config');
+    if (!error && data && typeof data === 'object') {
+      for (const key of missing) {
+        const value = (data as Record<string, unknown>)[key];
+        if (typeof value === 'string' && value) out[key] = value;
+      }
+    }
+  }
+  return out;
+}
+
+async function sha256Hex(value: string): Promise<string> {
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(value));
+  return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, '0')).join('');
+}
 
 const MAX_RETRIES = 2;
 
@@ -88,7 +137,17 @@ Deno.serve(async (req) => {
     const { public_url } = await getPlatformConfig(supabase, ['public_url']);
     if (!public_url) return internalError(req);
 
-    const callbackUrl = `${public_url}/functions/v1/reclass-mpesa-callback`;
+    const callbackToken = `${crypto.randomUUID()}.${crypto.randomUUID()}`;
+    const callbackTokenHash = await sha256Hex(callbackToken);
+    const { error: tokenError } = await supabase.from('reclass_paybill_transactions')
+      .update({ callback_token_hash: callbackTokenHash })
+      .eq('id', transactionId);
+    if (tokenError) {
+      console.error('[reclass-stk] callback token persistence failed:', tokenError.message);
+      await supabase.rpc('fail_reclass_paybill_transaction', { p_transaction_id: transactionId, p_reason: 'callback_token_persistence_failed' });
+      return internalError(req);
+    }
+    const callbackUrl = `${public_url.replace(/\\/+$/, '')}/functions/v1/reclass-mpesa-callback?token=${encodeURIComponent(callbackToken)}`;
     const stkResponse = await fetchWithRetry(`${base}/mpesa/stkpush/v1/processrequest`, {
       method: 'POST',
       headers: {
