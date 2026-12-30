@@ -26,6 +26,7 @@ import { useTenant } from '@/hooks/useTenant';
 import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/integrations/supabase/client';
 import { roleLabels } from '@/lib/rbac';
+import { useSchool } from '@/hooks/useSchool';
 import { NotificationBell } from '@/components/NotificationBell';
 
 function SidebarNavItem({
@@ -262,11 +263,21 @@ function SidebarGroup({
   );
 }
 
-function SchoolSwitcher({ collapsed }: { collapsed: boolean }) {
+function WorkspaceSwitcher({ collapsed }: { collapsed: boolean }) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   const { data: ctx } = useTenant();
   const { switchRole } = useAuth();
+  const isPlatform = ctx?.activeRole === 'super_admin';
+  const { data: school } = useSchool({ enabled: !isPlatform });
+  const workspaceName = isPlatform
+    ? 'Platform administration'
+    : ctx?.activeRole?.startsWith('reclass_') || ctx?.activeRole === 'remedial_teacher'
+      ? 'ReClass workspace'
+      : ctx?.activeRole === 'parent'
+        ? 'Parent portal'
+        : school?.name || 'School workspace';
+  const workspaceInitial = workspaceName.trim().charAt(0).toUpperCase() || 'W';
 
   useEffect(() => {
     const handler = (e: MouseEvent) => {
@@ -280,7 +291,7 @@ function SchoolSwitcher({ collapsed }: { collapsed: boolean }) {
     return (
       <div className="flex items-center justify-center py-3">
         <div className="grid size-9 shrink-0 place-items-center rounded-xl bg-primary text-sm font-bold text-primary-foreground shadow-lg shadow-primary/20">
-          P
+          {workspaceInitial}
         </div>
       </div>
     );
@@ -296,14 +307,14 @@ function SchoolSwitcher({ collapsed }: { collapsed: boolean }) {
           P
         </div>
         <div className="min-w-0 flex-1">
-          <div className="truncate text-sm font-semibold text-sidebar-foreground">eShule Academy</div>
+          <div className="truncate text-sm font-semibold text-sidebar-foreground">{workspaceName}</div>
           <div className="truncate text-xs text-muted-foreground">
             {ctx?.activeRole ? roleLabels[ctx.activeRole] : 'No role'}
           </div>
         </div>
-        <ChevronsUpDown className="size-4 shrink-0 text-muted-foreground" />
+        {ctx?.roles && ctx.roles.length > 1 && <ChevronsUpDown className="size-4 shrink-0 text-muted-foreground" />}
       </button>
-      {open && (
+      {open && ctx?.roles && ctx.roles.length > 1 && (
         <div className="absolute left-3 right-3 top-full z-50 mt-1 rounded-xl border border-sidebar-border bg-card p-2 shadow-2xl shadow-black/50">
           {ctx?.roles.map((r) => (
             <button
@@ -382,7 +393,7 @@ export function AppSidebar({
           mobileOpen ? 'translate-x-0' : '-translate-x-full'
         )}
       >
-        <SchoolSwitcher collapsed={false} />
+        <WorkspaceSwitcher collapsed={false} />
         <div className="flex-1 overflow-y-auto overflow-x-hidden px-3 pb-4 scrollbar-thin scrollbar-track-transparent scrollbar-thumb-sidebar-border">
           <nav className="space-y-1">
             {filtered.map((group) => (
@@ -411,8 +422,8 @@ export function AppSidebar({
             collapsed ? 'justify-center py-3' : 'justify-between px-3 py-3'
           )}
         >
-          {!collapsed && <SchoolSwitcher collapsed={false} />}
-          {collapsed && <SchoolSwitcher collapsed={true} />}
+          {!collapsed && <WorkspaceSwitcher collapsed={false} />}
+          {collapsed && <WorkspaceSwitcher collapsed={true} />}
           <button
             onClick={onToggle}
             className={cn(
