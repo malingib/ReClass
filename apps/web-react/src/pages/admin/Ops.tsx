@@ -464,8 +464,6 @@ type SettingsForm = {
   bank_name: string;
   bank_account_no: string;
   bank_branch: string;
-  remedial_channel: Channel;
-  remedial_paybill: string;
 };
 
 const EMPTY: SettingsForm = {
@@ -480,8 +478,6 @@ const EMPTY: SettingsForm = {
   bank_name: '',
   bank_account_no: '',
   bank_branch: '',
-  remedial_channel: 'mpesa',
-  remedial_paybill: '',
 };
 
 function fromSchool(school: ReturnType<typeof useSchool>['data']): SettingsForm {
@@ -498,8 +494,6 @@ function fromSchool(school: ReturnType<typeof useSchool>['data']): SettingsForm 
     bank_name: settings.bank_name ?? '',
     bank_account_no: settings.bank_account_no ?? '',
     bank_branch: settings.bank_branch ?? '',
-    remedial_channel: school?.remedial_payment_channel === 'bank' ? 'bank' : 'mpesa',
-    remedial_paybill: settings.remedial_paybill ?? '',
   };
 }
 
@@ -568,11 +562,6 @@ export function SchoolSettings() {
     } else if (!form.bank_account_no.trim()) {
       return 'Bank account number is required when school fees collect by bank transfer.';
     }
-    if (form.remedial_channel === 'mpesa') {
-      const bill = form.remedial_paybill || form.mpesa_paybill;
-      if (!/^[0-9]{5,7}$/.test(bill))
-        return 'Remedial M-Pesa needs a paybill — enter one below or set the school paybill above.';
-    }
     return null;
   }
 
@@ -591,7 +580,6 @@ export function SchoolSettings() {
         timezone: form.timezone.trim() || 'Africa/Nairobi',
         sms_sender_id: form.sms_sender_id.trim() || null,
         school_payment_channel: form.school_channel,
-        remedial_payment_channel: form.remedial_channel,
         mpesa_paybill: form.mpesa_paybill.trim() || null,
         mpesa_shortcode: form.mpesa_shortcode.trim() || null,
         settings: {
@@ -599,7 +587,6 @@ export function SchoolSettings() {
           bank_name: form.bank_name.trim() || null,
           bank_account_no: form.bank_account_no.trim() || null,
           bank_branch: form.bank_branch.trim() || null,
-          remedial_paybill: form.remedial_paybill.trim() || null,
         },
       } as Parameters<ReturnType<typeof useUpdateSchool>['mutateAsync']>[0]);
       toast.success('School settings saved — changes apply immediately.');
@@ -814,41 +801,12 @@ export function SchoolSettings() {
           </Card>
 
           <Card>
-            <CardHeader>
-              <CardTitle>Remedial (ReClass) Collection</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <ChannelPicker
-                label="How parents pay remedial fees"
-                value={form.remedial_channel}
-                onChange={(c) => set('remedial_channel', c)}
-                hint="Independent from school fees — ReClass can be instant STK while tuition is bank."
-              />
-              {form.remedial_channel === 'mpesa' ? (
-                <Field
-                  label="Remedial paybill (optional)"
-                  hint={
-                    form.mpesa_paybill
-                      ? `Leave blank to reuse the school paybill ${form.mpesa_paybill}.`
-                      : 'Set the school paybill above, or enter a dedicated one here.'
-                  }
-                >
-                  <Input
-                    value={form.remedial_paybill}
-                    onChange={(e) => set('remedial_paybill', e.target.value)}
-                    inputMode="numeric"
-                    placeholder={form.mpesa_paybill || 'e.g. 522533'}
-                  />
-                </Field>
-              ) : (
-                <p className="rounded-md bg-muted/50 p-3 text-sm text-muted-foreground">
-                  Remedial bank payments use the school bank details above. Match them from the{' '}
-                  <Link to="/admin/payments/unmatched" className="underline underline-offset-4">
-                    unmatched queue
-                  </Link>{' '}
-                  using the admission number the parent typed as the account reference.
-                </p>
-              )}
+            <CardHeader><CardTitle>ReClass collection</CardTitle></CardHeader>
+            <CardContent>
+              <p className="text-sm text-muted-foreground">
+                ReClass has its own payment account, Daraja credentials and collection rules. They are not configured from School Settings.
+                Use the separate ReClass integration controls when domain-scoped backend configuration is enabled.
+              </p>
             </CardContent>
           </Card>
         </div>
@@ -864,17 +822,12 @@ export function SchoolSettings() {
             </div>
           </CardHeader>
           <CardContent className="space-y-4">
-            <Field label="SMS sender name" hint="3–11 characters. Shown as the sender on parent SMS.">
-              <Input
-                value={form.sms_sender_id}
-                onChange={(e) => set('sms_sender_id', e.target.value)}
-                placeholder="ESHULE"
-                maxLength={11}
-              />
+            <Field label="School SMS sender name" hint="Current sender configuration is shared by the legacy notification worker.">
+              <Input value={form.sms_sender_id} disabled placeholder="Not configured" maxLength={11} />
             </Field>
             <p className="text-sm text-muted-foreground">
-              SMS messages are sent via the configured sender ID. Parent notifications are automatically
-              triggered for fee reminders, attendance alerts, and exam results.
+              Domain-specific sender routing is not yet active in production. This field is read-only until School and ReClass
+              sender assignments are enforced independently by the backend.
             </p>
           </CardContent>
         </Card>
