@@ -31,7 +31,7 @@ export function useTenant() {
       // Code map is the source of truth (role_permissions tables don't exist
       // yet); supplement with DB rows when the tables ship.
       const permissions = new Set<Permission>(activeRole ? rolePermissions[activeRole] : []);
-      if (activeRole) {
+      if (activeRole && activeRole !== 'super_admin') {
         try {
           const { data: roleRows } = await supabase.from('role_permissions').select('role, permission_id').eq('role', activeRole);
           const ids = [...new Set(((roleRows ?? []) as { permission_id: string }[]).map((row) => row.permission_id))];
