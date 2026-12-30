@@ -211,7 +211,7 @@ export const navGroups: NavGroup[] = [
       {
         title: 'Billing',
         icon: ReceiptText,
-        roles: ['school_admin', 'super_admin', 'bursar', 'payroll'],
+        roles: ['school_admin', 'bursar', 'payroll'],
         items: [
           { title: 'Invoices', url: '/finance/invoices', roles: ['school_admin', 'super_admin', 'bursar', 'payroll'] },
           { title: 'Invoice Details', url: '/finance/invoice-details', roles: ['school_admin', 'super_admin', 'bursar', 'payroll'] },
