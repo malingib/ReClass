@@ -58,11 +58,11 @@ export default function ReclassIntegrations() {
             <div className="flex items-center gap-2"><CreditCard className="size-4 text-muted-foreground" /><CardTitle>ReClass Daraja</CardTitle></div>
           </CardHeader>
           <CardContent className="space-y-3">
-            <div className="flex items-center justify-between gap-3"><span className="text-sm text-muted-foreground">Independent credentials</span><Badge variant="outline">Not configured</Badge></div>
-            <div className="flex items-center justify-between gap-3"><span className="text-sm text-muted-foreground">Paybill / Till</span><span className="text-sm font-medium">{config?.paybill_number || 'Not recorded'}</span></div>
-            <div className="flex items-center justify-between gap-3"><span className="text-sm text-muted-foreground">Account prefix</span><span className="text-sm font-medium">{config?.account_prefix || 'Not recorded'}</span></div>
-            <div className="flex items-center justify-between gap-3"><span className="text-sm text-muted-foreground">Approval levels</span><span className="text-sm font-medium">{config?.approval_levels ?? '—'}</span></div>
-            <div className="flex items-center justify-between gap-3"><span className="text-sm text-muted-foreground">Maker/checker</span><span className="text-sm font-medium">{config ? (config.maker_checker_required ? 'Required' : 'Not required') : '—'}</span></div>
+            <div className="flex items-center justify-between gap-3"><span className="text-sm text-muted-foreground">Independent credentials</span><Badge variant="outline">Not available</Badge></div>
+            <div className="flex items-center justify-between gap-3"><span className="text-sm text-muted-foreground">Legacy Paybill metadata</span><span className="text-sm font-medium">{configQuery.isError ? 'Unable to verify' : config?.paybill_number || 'Not recorded'}</span></div>
+            <div className="flex items-center justify-between gap-3"><span className="text-sm text-muted-foreground">Account prefix</span><span className="text-sm font-medium">{configQuery.isError ? 'Unable to verify' : config?.account_prefix || 'Not recorded'}</span></div>
+            <div className="flex items-center justify-between gap-3"><span className="text-sm text-muted-foreground">Approval levels</span><span className="text-sm font-medium">{configQuery.isError ? '—' : config?.approval_levels ?? '—'}</span></div>
+            <div className="flex items-center justify-between gap-3"><span className="text-sm text-muted-foreground">Maker/checker</span><span className="text-sm font-medium">{configQuery.isError ? '—' : config ? (config.maker_checker_required ? 'Required' : 'Not required') : '—'}</span></div>
             {error && <p className="text-xs text-destructive">Payment configuration could not be read for this role.</p>}
           </CardContent>
         </Card>
@@ -72,8 +72,8 @@ export default function ReclassIntegrations() {
             <div className="flex items-center gap-2"><MessageSquare className="size-4 text-muted-foreground" /><CardTitle>ReClass SMS</CardTitle></div>
           </CardHeader>
           <CardContent className="space-y-3">
-            <div className="flex items-center justify-between gap-3"><span className="text-sm text-muted-foreground">Sender assignment</span><Badge variant="outline">Not configured</Badge></div>
-            <p className="text-sm text-muted-foreground">No ReClass-specific sender assignment is available in the current production schema.</p>
+            <div className="flex items-center justify-between gap-3"><span className="text-sm text-muted-foreground">Sender assignment</span><Badge variant="outline">Not available</Badge></div>
+            <p className="text-sm text-muted-foreground">The current production schema does not expose a tenant-and-domain-specific ReClass sender assignment.</p>
             <p className="text-sm text-muted-foreground">A School sender ID will not be used as an automatic fallback.</p>
           </CardContent>
         </Card>
