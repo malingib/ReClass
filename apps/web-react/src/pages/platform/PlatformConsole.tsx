@@ -113,7 +113,6 @@ export default function PlatformConsole() {
   const school = schoolQuery.data;
   const credentials = credentialsQuery.data ?? [];
   const mpesaCredentials = credentials.filter((item) => item.provider === 'mpesa');
-  const smsCredentials = credentials.filter((item) => item.provider !== 'mpesa');
   const platformScoped = credentials.filter((item) => item.scope === 'platform');
   const schoolDarajaConfigured = Boolean(school?.mpesa_shortcode || school?.mpesa_paybill) &&
     mpesaCredentials.some((item) => item.scope !== 'platform' && item.is_active);
