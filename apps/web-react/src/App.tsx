@@ -1,5 +1,5 @@
 import { Suspense } from 'react';
-import { Routes, Route } from 'react-router-dom';
+import { Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider } from '@/contexts/AuthContext';
 import { AuthenticatedLayout } from '@/components/layout/authenticated-layout';
 import ErrorBoundary from '@/components/ErrorBoundary';
@@ -134,8 +134,8 @@ export default function App() {
     {/* ── ReClass ── */}
     <Route path="/reclass" element={shell(RECLASS_ROLES, <Reclass.ReclassDashboard />, [PERMISSIONS.reclassProgramme.view])} />
     <Route path="/admin/reclass" element={shell(RECLASS_ROLES, <Reclass.ReclassDashboard />, [PERMISSIONS.reclassProgramme.view])} />
-    <Route path="/admin/reclass/students" element={shell(RECLASS_COMMITTEE_ROLES, <Students />, [PERMISSIONS.reclassProgramme.view])} />
-    <Route path="/admin/reclass/students/:id" element={shell(RECLASS_COMMITTEE_ROLES, <StudentDetails />, [PERMISSIONS.reclassProgramme.view])} />
+    <Route path="/admin/reclass/students" element={<Navigate to="/reclass" replace />} />
+    <Route path="/admin/reclass/students/:id" element={<Navigate to="/reclass" replace />} />
     <Route path="/admin/attendance" element={shell(RECLASS_ROLES, <Reclass.Attendance />, [PERMISSIONS.reclassAttendance.view])} />
     <Route path="/admin/attendance/review" element={shell(RECLASS_COMMITTEE_ROLES, <Reclass.ReviewQueue />, [PERMISSIONS.reclassAttendance.manage])} />
     <Route path="/admin/committee" element={shell(RECLASS_COMMITTEE_ROLES, <CommitteeManagement />, [PERMISSIONS.reclassCommittee.view])} />
