@@ -31,17 +31,19 @@ export function useTenant() {
       // Code map is the source of truth (role_permissions tables don't exist
       // yet); supplement with DB rows when the tables ship.
       const permissions = new Set<Permission>(activeRole ? rolePermissions[activeRole] : []);
-      try {
-        const { data: roleRows } = await supabase.from('role_permissions').select('role, permission_id').eq('role', activeRole);
-        const ids = [...new Set(((roleRows ?? []) as { permission_id: string }[]).map((row) => row.permission_id))];
-        if (ids.length) {
-          const { data: permissionRows } = await supabase.from('permissions').select('id, code').in('id', ids);
-          for (const row of ((permissionRows ?? []) as { code: string }[])) {
-            if (row.code) permissions.add(row.code as Permission);
+      if (activeRole) {
+        try {
+          const { data: roleRows } = await supabase.from('role_permissions').select('role, permission_id').eq('role', activeRole);
+          const ids = [...new Set(((roleRows ?? []) as { permission_id: string }[]).map((row) => row.permission_id))];
+          if (ids.length) {
+            const { data: permissionRows } = await supabase.from('permissions').select('id, code').in('id', ids);
+            for (const row of ((permissionRows ?? []) as { code: string }[])) {
+              if (row.code) permissions.add(row.code as Permission);
+            }
           }
+        } catch {
+          // Tables absent — code map stands.
         }
-      } catch {
-        // Tables absent — code map stands.
       }
       return { userId: uid, roles, activeRole, permissions: [...permissions] };
     },
