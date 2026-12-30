@@ -202,6 +202,21 @@ Do not edit or replay that migration against production as a shortcut. The forwa
 
 The old migration remains part of historical migration history for clean replay. New forward migrations must restore the approved architecture without silently deleting production data or reusing global credentials.
 
+
+### 8.2 Verified production identity baseline (read-only, 30 December 2026)
+
+The live project currently exposes one `school_settings` row: `id = 1`, `Malingi High School`, slug `malingi-high`, currency `KES`, academic year `2026`. A read-only count of `user_roles` returned:
+- `school_admin`: 3 assignments
+- `super_admin`: 2 assignments
+- `principal`: 1 assignment
+- `bursar`: 1 assignment
+- `teacher`: 1 assignment
+- `parent`: 1 assignment
+
+A read-only check found 11 non-deleted teacher records, one of which has `remedial_role = 'chairman'`; the other ten have `remedial_role = 'none'`. The active ReClass committee assignment query returned no rows.
+
+This means the existing role records do not yet provide a complete explicit ReClass membership map. Do not automatically convert every School Administrator or Principal into a ReClass administrator. Before enabling the ReClass workspace after migration, map the current ReClass chair from the existing teacher governance record and obtain an explicit approval for any additional ReClass roles. Preserve the existing platform administrator separately from tenant roles.
+
 ## 9. Acceptance tests before enabling configuration
 
 - A user with School-only membership cannot read or mutate ReClass finance/integration settings.
