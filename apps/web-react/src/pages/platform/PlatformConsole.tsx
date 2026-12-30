@@ -114,11 +114,7 @@ export default function PlatformConsole() {
   const credentials = credentialsQuery.data ?? [];
   const mpesaCredentials = credentials.filter((item) => item.provider === 'mpesa');
   const platformScoped = credentials.filter((item) => item.scope === 'platform');
-  const schoolDarajaConfigured = Boolean(school?.mpesa_shortcode || school?.mpesa_paybill) &&
-    mpesaCredentials.some((item) => item.scope !== 'platform' && item.is_active);
-  const reclassDarajaConfigured = Boolean(remedialQuery.data?.paybill_number) &&
-    mpesaCredentials.some((item) => item.scope === 'reclass' && item.is_active);
-  const credentialsSummary = credentialsQuery.isError ? 'Unavailable' : `${platformScoped.length} platform-scoped`;
+  const credentialsSummary = credentialsQuery.isError ? 'Unavailable' : `${credentials.length} recorded`;
 
   if (loading) {
     return <div className="space-y-6"><PageHeader title="Platform administration" description="Deployment, tenant and integration oversight." /><TableSkeleton rows={7} /></div>;
@@ -176,7 +172,7 @@ export default function PlatformConsole() {
           <IntegrationCard
             title="School · Daraja"
             description="School-fee collection credentials and Paybill/Till."
-            status={<State ready={schoolDarajaConfigured}>{schoolQuery.isError || credentialsQuery.isError ? 'Unable to verify' : schoolDarajaConfigured ? 'Configured' : 'Not independently configured'}</State>}
+            status={<State ready={false}>{schoolQuery.isError ? 'Unable to verify' : school?.mpesa_shortcode || school?.mpesa_paybill ? 'Legacy metadata only' : 'Not recorded'}</State>}
             detail={schoolQuery.isError || credentialsQuery.isError
               ? 'School Daraja configuration metadata could not be read.'
               : school?.school_payment_channel === 'mpesa'
@@ -187,7 +183,7 @@ export default function PlatformConsole() {
           <IntegrationCard
             title="ReClass · Daraja"
             description="ReClass fee collection credentials and its separate Paybill/Till."
-            status={<State ready={reclassDarajaConfigured}>{remedialQuery.isError || credentialsQuery.isError ? 'Unable to verify' : reclassDarajaConfigured ? 'Configured' : 'Not independently configured'}</State>}
+            status={<State ready={false}>{remedialQuery.isError ? 'Unable to verify' : remedialQuery.data?.paybill_number ? 'Legacy metadata only' : 'Not recorded'}</State>}
             detail={remedialQuery.isError || credentialsQuery.isError
               ? 'ReClass Daraja configuration metadata could not be read.'
               : remedialQuery.data?.paybill_number
@@ -198,7 +194,7 @@ export default function PlatformConsole() {
           <IntegrationCard
             title="School · SMS sender"
             description="Approved sender identity for school communications."
-            status={<State ready={Boolean(school?.sms_sender_id)}>{schoolQuery.isError ? 'Unable to verify' : school?.sms_sender_id ? 'Sender recorded' : 'Not configured'}</State>}
+            status={<State ready={false}>{schoolQuery.isError ? 'Unable to verify' : school?.sms_sender_id ? 'Legacy value only' : 'Not recorded'}</State>}
             detail={schoolQuery.isError ? 'School sender configuration could not be read.' : school?.sms_sender_id || 'No school sender ID recorded.'}
             icon={MessageSquare}
           />
@@ -206,7 +202,7 @@ export default function PlatformConsole() {
             title="ReClass · SMS sender"
             description="Separate approved sender identity for ReClass communications."
             status={<State ready={false}>Not independently configured</State>}
-            detail="No ReClass-specific sender assignment exists in the current production schema."
+            detail="No tenant-and-domain-specific ReClass sender assignment exists in the current production schema."
             icon={MessageSquare}
           />
         </div>
@@ -215,7 +211,7 @@ export default function PlatformConsole() {
       <Card>
         <CardHeader>
           <CardTitle>Stored integration credential metadata</CardTitle>
-          <p className="text-sm text-muted-foreground">This inventory excludes encrypted values, API keys, secrets and passkeys.</p>
+          <p className="text-sm text-muted-foreground">This inventory excludes encrypted values, API keys, secrets and passkeys. Existing scope labels are legacy metadata and do not prove tenant-and-domain isolation.</p>
         </CardHeader>
         <CardContent className="p-0">
           {credentialsQuery.isError ? (
