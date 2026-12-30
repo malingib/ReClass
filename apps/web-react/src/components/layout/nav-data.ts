@@ -22,6 +22,7 @@ import {
   UsersRound,
   LayoutList,
   BookMarked,
+  Building2,
 } from 'lucide-react';
 import type { Role } from '@/lib/rbac';
 
@@ -67,6 +68,14 @@ export const navGroups: NavGroup[] = [
     ],
   },
   {
+    title: 'Platform',
+    icon: Shield,
+    items: [
+      { title: 'Platform overview', url: '/super-admin', icon: LayoutDashboard, roles: ['super_admin'] },
+      { title: 'Tenant readiness', url: '/admin/tenant-settings', icon: Building2, roles: ['super_admin'] },
+    ],
+  },
+  {
     title: 'Parent',
     icon: Heart,
     items: [
@@ -98,7 +107,7 @@ export const navGroups: NavGroup[] = [
       { title: 'Committee', url: '/admin/committee', icon: Users, roles: RECLASS_COMMITTEE },
       { title: 'Fees', url: '/admin/fee', icon: Coins, roles: RECLASS_FINANCE },
       { title: 'Parent Payments', url: '/admin/parent-payments', icon: ReceiptText, roles: RECLASS_FINANCE },
-      { title: 'Payroll', url: '/admin/payroll', icon: Wallet, roles: RECLASS_FINANCE },
+      { title: 'Payroll', url: '/reclass/finance/payroll', icon: Wallet, roles: RECLASS_FINANCE },
       { title: 'Scheduling', url: '/admin/scheduling', icon: CalendarClock, roles: RECLASS_ALL },
     ],
   },
