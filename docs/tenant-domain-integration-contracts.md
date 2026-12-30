@@ -184,6 +184,24 @@ Therefore:
 - do not deploy a tenant-aware worker until its claim RPC and database schema agree;
 - do not run tenant migrations until the full backfill, rollback and two-tenant isolation test plan is ready.
 
+
+### 8.1 Repository migration history warning
+
+The current migration chain contains `20260911000000_remove_tenancy.sql`, which explicitly drops tenant ownership columns and the `tenants` table, then creates a singleton `school_settings` record. Its companion `20260911000001_functions_no_tenancy.sql` redefines payment and credential routines around global `school_send` credentials. This historical single-school decision conflicts with the approved shared-database target and is superseded by this contract.
+
+Do not edit or replay that migration against production as a shortcut. The forward migration plan must:
+- create the tenant and membership foundation first;
+- preserve the existing school as the first tenant and retain all existing business IDs;
+- backfill ownership using an explicit, reviewed mapping;
+- restore tenant/domain-aware credential resolution and payment intents;
+- replace global role checks with membership and domain permission checks;
+- migrate legacy School settings into the first tenant's School domain;
+- keep ReClass configuration separate and unconfigured until explicitly supplied;
+- test a clean replay from zero and an upgrade path from the live schema;
+- include a rollback/recovery plan and two-tenant RLS tests.
+
+The old migration remains part of historical migration history for clean replay. New forward migrations must restore the approved architecture without silently deleting production data or reusing global credentials.
+
 ## 9. Acceptance tests before enabling configuration
 
 - A user with School-only membership cannot read or mutate ReClass finance/integration settings.
