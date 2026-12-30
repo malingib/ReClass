@@ -54,7 +54,7 @@ const ALL_PERMISSIONS: Permission[] = [
  * them. Keep in sync with route guards in App.tsx.
  */
 export const rolePermissions: Record<Role, Permission[]> = {
-  super_admin: ALL_PERMISSIONS,
+  super_admin: [],
   school_admin: ['school.finance.view', 'school.finance.manage', 'school.finance.report', 'reclass.programme.view', 'reclass.programme.manage', 'reclass.teaching.view', 'reclass.teaching.manage', 'reclass.attendance.view', 'reclass.attendance.manage', 'reclass.committee.view', 'reclass.committee.manage', 'reclass.finance.view', 'reclass.finance.manage', 'reclass.finance.report', 'reclass.payments.view', 'reclass.payments.manage', 'reclass.reports.view', 'users.manage', 'settings.manage', 'audit.view'],
   principal: ['school.finance.view', 'school.finance.report', 'reclass.programme.view', 'reclass.teaching.view', 'reclass.attendance.view', 'reclass.committee.view', 'reclass.finance.view', 'reclass.finance.report', 'reclass.payments.view', 'reclass.reports.view', 'audit.view'],
   teacher: ['reclass.teaching.view', 'reclass.attendance.view'],
@@ -72,19 +72,19 @@ export function permissionsForRoles(roles: readonly Role[]): Permission[] {
   return [...new Set(roles.flatMap((r) => rolePermissions[r] ?? []))];
 }
 
-export const ADMIN_ROLES: Role[] = ['school_admin', 'super_admin', 'principal', 'bursar'];
-export const MEMBER_MANAGEMENT_ROLES: Role[] = ['school_admin', 'super_admin', 'principal'];
-export const FINANCE_ROLES: Role[] = ['school_admin', 'super_admin', 'bursar', 'payroll'];
+export const ADMIN_ROLES: Role[] = ['school_admin', 'principal', 'bursar'];
+export const MEMBER_MANAGEMENT_ROLES: Role[] = ['school_admin', 'principal'];
+export const FINANCE_ROLES: Role[] = ['school_admin', 'bursar', 'payroll'];
 export const COMPLIANCE_ROLES: Role[] = ['school_admin', 'super_admin', 'principal'];
-export const REPORTS_ROLES: Role[] = ['school_admin', 'super_admin', 'principal', 'bursar', 'payroll'];
-export const SETTINGS_ROLES: Role[] = ['school_admin', 'super_admin'];
+export const REPORTS_ROLES: Role[] = ['school_admin', 'principal', 'bursar', 'payroll'];
+export const SETTINGS_ROLES: Role[] = ['school_admin'];
 export const USER_MANAGEMENT_ROLES: Role[] = ['school_admin', 'super_admin'];
-export const TRANSACTION_VIEW_ROLES: Role[] = ['school_admin', 'super_admin', 'bursar', 'principal'];
-export const TEACHER_ROLES: Role[] = ['teacher', 'remedial_teacher', 'school_admin', 'super_admin', 'principal'];
+export const TRANSACTION_VIEW_ROLES: Role[] = ['school_admin', 'bursar', 'principal'];
+export const TEACHER_ROLES: Role[] = ['teacher', 'remedial_teacher', 'school_admin', 'principal'];
 export const PARENT_ROLES: Role[] = ['parent'];
-export const RECLASS_ROLES: Role[] = ['reclass_chair', 'reclass_secretary', 'reclass_treasurer', 'reclass_member', 'remedial_teacher', 'school_admin', 'super_admin', 'principal'];
-export const RECLASS_FINANCE_ROLES: Role[] = ['reclass_treasurer', 'school_admin', 'super_admin', 'principal'];
-export const RECLASS_COMMITTEE_ROLES: Role[] = ['reclass_chair', 'reclass_secretary', 'reclass_treasurer', 'reclass_member', 'school_admin', 'super_admin', 'principal'];
+export const RECLASS_ROLES: Role[] = ['reclass_chair', 'reclass_secretary', 'reclass_treasurer', 'reclass_member', 'remedial_teacher', 'school_admin', 'principal'];
+export const RECLASS_FINANCE_ROLES: Role[] = ['reclass_treasurer', 'school_admin', 'principal'];
+export const RECLASS_COMMITTEE_ROLES: Role[] = ['reclass_chair', 'reclass_secretary', 'reclass_treasurer', 'reclass_member', 'school_admin', 'principal'];
 export const SUPER_ADMIN_ROLES: Role[] = ['super_admin'];
 const ACTIVE_ROLE_KEY = 'eshule_active_role';
 export function getStoredActiveRole(): Role | null { const v = localStorage.getItem(ACTIVE_ROLE_KEY); return v && isRole(v) ? v : null; }
