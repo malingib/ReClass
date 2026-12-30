@@ -19,7 +19,7 @@ export type School = {
 };
 
 /** Transitional singleton school-settings read; tenant scoping will replace this after membership authorization ships. */
-export function useSchool() {
+export function useSchool(options: { enabled?: boolean } = {}) {
   return useQuery({
     queryKey: ['school'],
     queryFn: async () => {
@@ -28,6 +28,7 @@ export function useSchool() {
       return (data ?? null) as School | null;
     },
     staleTime: 60_000,
+    enabled: options.enabled ?? true,
   });
 }
 
