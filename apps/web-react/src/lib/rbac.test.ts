@@ -47,8 +47,14 @@ describe('role registry', () => {
 
 describe('permission map', () => {
   it('keeps platform super_admin separate from school and ReClass permissions', () => {
-    expect(rolePermissions.super_admin).toEqual([]);
-    expect(permissionsForRoles(['super_admin'])).toEqual([]);
+    expect(rolePermissions.super_admin).toEqual(expect.arrayContaining([
+      'platform.tenants.view',
+      'platform.integrations.view',
+      'platform.audit.view',
+    ]));
+    expect(rolePermissions.super_admin).not.toContain('school.finance.view');
+    expect(rolePermissions.super_admin).not.toContain('reclass.finance.view');
+    expect(permissionsForRoles(['super_admin'])).toEqual(rolePermissions.super_admin);
   });
 
   it('grants parent no permissions (portal is identity-scoped, not permission-scoped)', () => {
