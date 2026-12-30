@@ -69,7 +69,7 @@ export function useAuthorization() {
       const stored = getStoredActiveRole();
       const effective = stored && held.includes(stored) ? stored : held[0];
       const merged = new Set<string>(effective ? rolePermissions[effective] ?? [] : []);
-      if (effective) {
+      if (effective && effective !== 'super_admin') {
         const { data: roleRows } = await supabase.from('role_permissions').select('permission_id').eq('role', effective);
         const ids = [...new Set(((roleRows ?? []) as { permission_id: string }[]).map((r) => r.permission_id))];
         if (ids.length) {
