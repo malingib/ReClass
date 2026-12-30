@@ -76,6 +76,7 @@ describe('permission map', () => {
     expect(RECLASS_ROLES).not.toContain('school_admin');
     expect(RECLASS_FINANCE_ROLES).not.toContain('principal');
     expect(RECLASS_COMMITTEE_ROLES).not.toContain('school_admin');
+    expect(TEACHER_ROLES).not.toContain('remedial_teacher');
   });
 
   it('requires ReClass membership and manage for attendance review', () => {
