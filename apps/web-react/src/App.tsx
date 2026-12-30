@@ -147,6 +147,12 @@ export default function App() {
     <Route path="/admin/payroll" element={shell(RECLASS_FINANCE_ROLES, <Reclass.RemedialPayroll />, [PERMISSIONS.reclassFinance.view])} />
     <Route path="/admin/remedial/receipts" element={shell(RECLASS_FINANCE_ROLES, <Reclass.ParentPayments />, [PERMISSIONS.reclassPayments.view])} />
     <Route path="/admin/scheduling" element={shell(RECLASS_ROLES, <SchedulingCalendar />, [PERMISSIONS.reclassTeaching.view])} />
+    <Route path="/reclass/attendance" element={shell(RECLASS_ROLES, <Reclass.Attendance />, [PERMISSIONS.reclassAttendance.view])} />
+    <Route path="/reclass/attendance/review" element={shell(RECLASS_COMMITTEE_ROLES, <Reclass.ReviewQueue />, [PERMISSIONS.reclassAttendance.manage])} />
+    <Route path="/reclass/committee" element={shell(RECLASS_COMMITTEE_ROLES, <CommitteeManagement />, [PERMISSIONS.reclassCommittee.view])} />
+    <Route path="/reclass/fees" element={shell(RECLASS_FINANCE_ROLES, <Reclass.RemedialFees />, [PERMISSIONS.reclassFinance.view])} />
+    <Route path="/reclass/payments" element={shell(RECLASS_FINANCE_ROLES, <Reclass.ParentPayments />, [PERMISSIONS.reclassPayments.view])} />
+    <Route path="/reclass/scheduling" element={shell(RECLASS_ROLES, <SchedulingCalendar />, [PERMISSIONS.reclassTeaching.view])} />
 
     {/* ── Operations (legacy) ── */}
     <Route path="/admin/operations" element={shell(MEMBER_MANAGEMENT_ROLES, <Tables.Calendar />)} />
