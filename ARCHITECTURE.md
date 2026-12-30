@@ -1,10 +1,10 @@
 # eShule Architecture
 
-> **Current-state reference — 1 September 2026.** This document describes the architecture represented by the current codebase. It is implementation documentation, not a claim that every integration or deployment path has been proven in production.
+> **Architecture decision update — 30 December 2026.** The approved target is one shared Supabase project with tenant isolation. The current production schema and parts of the migration chain still reflect a single-school deployment; this document distinguishes target architecture from implemented state. See [Tenant and Domain Integration Contracts](docs/tenant-domain-integration-contracts.md).
 
 ## Product boundary
 
-eShule is a single-school school-operations platform (ADR-002: one Supabase project per school, multi-tenancy deferred). **ReClass is the remedial learning and programme-management module within eShule**, not the global product identity.
+eShule is a multi-tenant school-operations platform using one shared Supabase project and database. Each school is an isolated tenant. **ReClass is part of the eShule school system**, but it is a separate bounded context for authorization, finance, messaging, reporting and audit. It is not the global product identity.
 
 Core domains:
 
@@ -58,7 +58,7 @@ flowchart LR
     W --> OBS[Optional Sentry]
 ```
 
-The application is a **modular monolith**. The React app (routes, hooks, shared UI) deploys as a static bundle to Vercel. Edge Functions isolate external payment/SMS integrations and scheduled workers. PostgreSQL is the durable system of record. One deployment serves one school (ADR-002).
+The application is a **modular monolith**. The React app (routes, hooks, shared UI) deploys as a static bundle to Vercel. Edge Functions isolate external payment/SMS integrations and scheduled workers. PostgreSQL is the durable system of record. One deployment serves multiple isolated school tenants. School and ReClass share infrastructure only through explicit domain-aware services and assignments.
 
 ## Application layers
 
@@ -78,11 +78,12 @@ The domain-service boundary is pragmatic rather than a strict clean-architecture
 ## Authentication and authorization
 
 1. Supabase Auth establishes the authenticated identity.
-2. The server resolves tenant and role information from authoritative records.
-3. Functional and committee assignments add responsibilities and capabilities.
-4. Route guards control broad navigation.
-5. Server actions and domain functions independently enforce authorization and ownership.
-6. Database controls provide additional isolation where configured.
+2. The server resolves platform authority separately from active tenant membership.
+3. Tenant memberships determine School workspace access; domain-specific role assignments determine School or ReClass capabilities.
+4. Functional and committee assignments add responsibilities and capabilities.
+5. Route guards control broad navigation only; browser role selection is not authority.
+6. Server actions and domain functions independently enforce tenant ownership and domain permissions.
+7. Database controls enforce tenant and domain isolation for every exposed data path.
 
 Service-role access bypasses RLS. Privileged application queries therefore require explicit tenant and ownership scoping. Tenant-isolation verification is maintained as a CI/static gate.
 
@@ -121,13 +122,13 @@ Receipt / payment evidence
 Payroll definition -> Payroll run -> Payment -> Teacher receipt
 ```
 
-ReClass remedial fees belong to the student/parent obligation side. ReClass teaching and committee compensation belongs to Payroll. The Bursar owns school finance operations; Payroll owns compensation processing.
+School fees and ReClass fees use separate obligations, payment intents, receipts, ledgers, reconciliation rules and permissions. They may share the Daraja client implementation but can use different consumer keys, passkeys, shortcodes/Paybills/Tills, callback settings and payment accounts. ReClass teaching and committee compensation belongs to its own compensation workflow. The Bursar owns School finance operations; ReClass finance roles own ReClass finance; Payroll owns the applicable compensation processing.
 
 Payment reconciliation is tenant-scoped and idempotent. External M-Pesa transaction identifiers must not create duplicate accounting events.
 
 ## Notifications and audit
 
-Notifications and audit are shared services across domains.
+Notification infrastructure and audit infrastructure may be shared, but authorization, sender assignment, delivery routing and audit visibility are scoped by tenant and domain. School and ReClass can use different SMS sender IDs and provider credentials; sharing requires an explicit, audited assignment.
 
 Notifications follow an event/template/delivery model with explicit delivery states and retry handling. Audit records should capture actor, action, affected record, time, result and relevant approval/context data. Automated events distinguish the system-generated event from the human action that triggered them.
 
