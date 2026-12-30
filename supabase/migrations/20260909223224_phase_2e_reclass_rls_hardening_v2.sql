@@ -84,14 +84,35 @@ create policy remedial_paybill_operators_manage on public.remedial_paybill_opera
 create policy remedial_paybill_settings_view on public.remedial_paybill_settings for select to authenticated using (public.can_view_reclass_committee());
 create policy remedial_paybill_settings_manage on public.remedial_paybill_settings for all to authenticated using (public.can_manage_reclass_committee()) with check (public.can_manage_reclass_committee());
 
-alter function public.set_lesson_updated_at() set search_path = public;
-alter function public.validate_lesson_context() set search_path = public;
-alter function public.get_dashboard_counts(uuid,date,date) set search_path = public;
-alter function public.get_attendance_overview(uuid,date,date) set search_path = public;
-alter function public.create_optimized_dashboard_counts_function() set search_path = public;
-alter function public.create_optimized_attendance_function() set search_path = public;
-alter function public.create_sis_stats_view() set search_path = public;
-alter function public.remedial_paybill_governance_status(uuid) set search_path = public;
-alter function public.validate_reclass_committee_role_assignment(uuid,uuid,uuid) set search_path = public;
-alter function public.validate_reclass_paybill_role_operator(uuid,uuid,text,smallint) set search_path = public;
-alter function public.validate_remedial_paybill_operator(uuid,uuid,text,smallint) set search_path = public;
+-- These helpers existed in some deployed snapshots but are not all created
+-- by the clean migration chain. Harden each one when present; do not make a
+-- clean replay depend on legacy functions that are not part of this schema.
+do $
+declare
+  function_signature text;
+begin
+  foreach function_signature in array array[
+    'public.set_lesson_updated_at()',
+    'public.validate_lesson_context()',
+    'public.get_dashboard_counts(uuid,date,date)',
+    'public.get_attendance_overview(uuid,date,date)',
+    'public.create_optimized_dashboard_counts_function()',
+    'public.create_optimized_attendance_function()',
+    'public.create_sis_stats_view()',
+    'public.remedial_paybill_governance_status(uuid)',
+    'public.validate_reclass_committee_role_assignment(uuid,uuid,uuid)',
+    'public.validate_reclass_paybill_role_operator(uuid,uuid,text,smallint)',
+    'public.validate_remedial_paybill_operator(uuid,uuid,text,smallint)'
+  ]
+  loop
+    if to_regprocedure(function_signature) is not null then
+      execute format(
+        'alter function %s set search_path = public',
+        to_regprocedure(function_signature)
+      );
+    else
+      raise notice 'Skipping search_path hardening for absent legacy function %', function_signature;
+    end if;
+  end loop;
+end;
+$;
