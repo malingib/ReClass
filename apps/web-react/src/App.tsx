@@ -122,8 +122,8 @@ export default function App() {
     <Route path="/admin/activities" element={shell(ADMIN_ROLES, <Tables.Calendar />)} />
 
     {/* ── Administration: Multi School ── */}
-    <Route path="/admin/tenant-settings" element={shell(SUPER_ADMIN_ROLES, <PlatformConsole />)} />
-    <Route path="/admin/central-dashboard" element={shell(SUPER_ADMIN_ROLES, <PlatformConsole />)} />
+    <Route path="/admin/tenant-settings" element={shell(SUPER_ADMIN_ROLES, <PlatformConsole />, [PERMISSIONS.platform.tenantsView])} />
+    <Route path="/admin/central-dashboard" element={shell(SUPER_ADMIN_ROLES, <PlatformConsole />, [PERMISSIONS.platform.tenantsView])} />
 
     {/* ── Settings ── */}
     <Route path="/admin/settings" element={shell(SETTINGS_ROLES, <Settings.SchoolProfile />)} />
@@ -195,9 +195,9 @@ export default function App() {
     <Route path="/bursar/receipts" element={shell(FINANCE_ROLES, <Finance.Receipts />)} />
 
     {/* ── Super Admin ── */}
-    <Route path="/super-admin" element={shell(SUPER_ADMIN_ROLES, <PlatformConsole />)} />
-    <Route path="/super-admin/settings" element={shell(SUPER_ADMIN_ROLES, <PlatformConsole />)} />
-    <Route path="/super-admin/audit" element={shell(SUPER_ADMIN_ROLES, <Tables.Audit />)} />
+    <Route path="/super-admin" element={shell(SUPER_ADMIN_ROLES, <PlatformConsole />, [PERMISSIONS.platform.tenantsView])} />
+    <Route path="/super-admin/settings" element={shell(SUPER_ADMIN_ROLES, <PlatformConsole />, [PERMISSIONS.platform.integrationsView])} />
+    <Route path="/super-admin/audit" element={shell(SUPER_ADMIN_ROLES, <Tables.Audit />, [PERMISSIONS.platform.auditView])} />
 
     {/* ── Misc ── */}
     <Route path="/about" element={shell([...ADMIN_ROLES, 'teacher', 'parent'], <Misc.About />)} />
