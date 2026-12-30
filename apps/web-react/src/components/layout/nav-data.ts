@@ -223,7 +223,7 @@ export const navGroups: NavGroup[] = [
         icon: Wallet,
         roles: ['school_admin', 'super_admin', 'bursar', 'payroll'],
         items: [
-          { title: 'Expenses', url: '/finance/expenses', roles: ['school_admin', 'super_admin', 'bursar'] },
+          { title: 'Expenses', url: '/finance/expenses', roles: ['school_admin', 'bursar'] },
           { title: 'Income', url: '/finance/income', roles: ['school_admin', 'super_admin', 'bursar'] },
           { title: 'Financial Reports', url: '/finance/financial-reports', roles: ['school_admin', 'super_admin', 'bursar', 'payroll'] },
         ],
@@ -259,7 +259,7 @@ export const navGroups: NavGroup[] = [
           { title: 'Activities', url: '/admin/activities', roles: ALL_ADMIN },
         ],
       },
-      { title: 'Audit Log', url: '/admin/audit', icon: Shield, roles: ['school_admin', 'super_admin', 'principal'] },
+      { title: 'Audit Log', url: '/admin/audit', icon: Shield, roles: ['school_admin', 'principal'] },
     ],
   },
   {
