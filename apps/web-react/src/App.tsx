@@ -29,6 +29,7 @@ import * as Settings from '@/pages/settings/Settings';
 import * as Reports from '@/pages/reports/Reports';
 import * as HRM from '@/pages/hrm/HRM';
 import PlatformConsole from '@/pages/platform/PlatformConsole';
+import ReclassIntegrations from '@/pages/reclass/ReclassIntegrations';
 
 function shell(roles: readonly string[], el: React.ReactNode, permissions: readonly Permission[] = []) {
   return <ProtectedRoute allowedRoles={roles} requiredPermissions={permissions}><AuthenticatedLayout>{el}</AuthenticatedLayout></ProtectedRoute>;
@@ -141,6 +142,7 @@ export default function App() {
     <Route path="/admin/committee" element={shell(RECLASS_COMMITTEE_ROLES, <CommitteeManagement />, [PERMISSIONS.reclassCommittee.view])} />
     <Route path="/admin/fee" element={shell(RECLASS_FINANCE_ROLES, <Reclass.RemedialFees />, [PERMISSIONS.reclassFinance.view])} />
     <Route path="/admin/parent-payments" element={shell(RECLASS_FINANCE_ROLES, <Reclass.ParentPayments />, [PERMISSIONS.reclassPayments.view])} />
+    <Route path="/reclass/settings/integrations" element={shell(RECLASS_FINANCE_ROLES, <ReclassIntegrations />, [PERMISSIONS.reclassFinance.view])} />
     <Route path="/reclass/finance/payroll" element={shell(RECLASS_FINANCE_ROLES, <Reclass.RemedialPayroll />, [PERMISSIONS.reclassFinance.view])} />
     <Route path="/admin/payroll" element={shell(RECLASS_FINANCE_ROLES, <Reclass.RemedialPayroll />, [PERMISSIONS.reclassFinance.view])} />
     <Route path="/admin/remedial/receipts" element={shell(RECLASS_FINANCE_ROLES, <Reclass.ParentPayments />, [PERMISSIONS.reclassPayments.view])} />
