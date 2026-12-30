@@ -291,6 +291,7 @@ export const navGroups: NavGroup[] = [
         roles: ['school_admin', 'bursar'],
         items: [
           { title: 'Payment Settings', url: '/admin/settings/payment', roles: ['school_admin', 'bursar'] },
+          { title: 'School Integrations', url: '/admin/settings/integrations', roles: ['school_admin'] },
         ],
       },
     ],
