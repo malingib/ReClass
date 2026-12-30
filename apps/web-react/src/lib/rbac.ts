@@ -19,7 +19,8 @@ export type Permission =
   | 'reclass.finance.view' | 'reclass.finance.manage' | 'reclass.finance.approve' | 'reclass.finance.reconcile' | 'reclass.finance.report'
   | 'reclass.payments.view' | 'reclass.payments.manage'
   | 'reclass.reports.view'
-  | 'users.manage' | 'settings.manage' | 'audit.view';
+  | 'users.manage' | 'settings.manage' | 'audit.view'
+  | 'platform.tenants.view' | 'platform.tenants.manage' | 'platform.integrations.view' | 'platform.integrations.manage' | 'platform.audit.view' | 'platform.support.manage';
 
 export const PERMISSIONS = {
   schoolFinance: { view: 'school.finance.view', manage: 'school.finance.manage', approve: 'school.finance.approve', reconcile: 'school.finance.reconcile', report: 'school.finance.report' },
@@ -31,6 +32,7 @@ export const PERMISSIONS = {
   reclassPayments: { view: 'reclass.payments.view', manage: 'reclass.payments.manage' },
   reclassReports: { view: 'reclass.reports.view' },
   users: { manage: 'users.manage' }, settings: { manage: 'settings.manage' }, audit: { view: 'audit.view' },
+  platform: { tenantsView: 'platform.tenants.view', tenantsManage: 'platform.tenants.manage', integrationsView: 'platform.integrations.view', integrationsManage: 'platform.integrations.manage', auditView: 'platform.audit.view', supportManage: 'platform.support.manage' },
 } as const;
 export function hasPermission(permissions: readonly string[], permission: Permission) { return permissions.includes(permission); }
 export function hasAnyPermission(permissions: readonly string[], required: readonly Permission[]) { return required.some((permission) => permissions.includes(permission)); }
@@ -44,7 +46,7 @@ export function hasAnyPermission(permissions: readonly string[], required: reado
  * them. Keep in sync with route guards in App.tsx.
  */
 export const rolePermissions: Record<Role, Permission[]> = {
-  super_admin: [],
+  super_admin: ['platform.tenants.view', 'platform.tenants.manage', 'platform.integrations.view', 'platform.integrations.manage', 'platform.audit.view', 'platform.support.manage'],
   school_admin: ['school.finance.view', 'school.finance.manage', 'school.finance.report', 'reclass.programme.view', 'reclass.programme.manage', 'reclass.teaching.view', 'reclass.teaching.manage', 'reclass.attendance.view', 'reclass.attendance.manage', 'reclass.committee.view', 'reclass.committee.manage', 'reclass.finance.view', 'reclass.finance.manage', 'reclass.finance.report', 'reclass.payments.view', 'reclass.payments.manage', 'reclass.reports.view', 'users.manage', 'settings.manage', 'audit.view'],
   principal: ['school.finance.view', 'school.finance.report', 'reclass.programme.view', 'reclass.teaching.view', 'reclass.attendance.view', 'reclass.committee.view', 'reclass.finance.view', 'reclass.finance.report', 'reclass.payments.view', 'reclass.reports.view', 'audit.view'],
   teacher: ['reclass.teaching.view', 'reclass.attendance.view'],
