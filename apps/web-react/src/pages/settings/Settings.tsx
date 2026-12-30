@@ -171,9 +171,13 @@ export function SchoolProfile() {
             <Field label="Board affiliation"><Input value={form.board_affiliation} onChange={(e) => set('board_affiliation', e.target.value)} placeholder="e.g. KCPE, KCSE" /></Field>
             <Field label="Timezone"><Input value={form.timezone} onChange={(e) => set('timezone', e.target.value)} placeholder="Africa/Nairobi" /></Field>
           </div>
-          <Field label="SMS sender ID" hint="3–11 alphanumeric characters.">
-            <Input value={form.sms_sender_id} onChange={(e) => set('sms_sender_id', e.target.value)} placeholder="SCHOOL" maxLength={11} />
+          <Field label="School SMS sender ID" hint="Read-only until domain-specific sender routing is enforced.">
+            <Input value={form.sms_sender_id} disabled placeholder="Not configured" maxLength={11} />
           </Field>
+          <p className="text-xs text-muted-foreground">
+            School and ReClass sender identities must be configured independently. Sender editing is temporarily locked
+            because the current production notification worker still uses a shared sender path.
+          </p>
         </CardContent>
       </Card>
       <LoadingButton loading={update.isPending} onClick={save}>Save profile</LoadingButton>
