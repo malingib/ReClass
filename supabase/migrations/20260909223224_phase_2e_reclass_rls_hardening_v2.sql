@@ -87,7 +87,7 @@ create policy remedial_paybill_settings_manage on public.remedial_paybill_settin
 -- These helpers existed in some deployed snapshots but are not all created
 -- by the clean migration chain. Harden each one when present; do not make a
 -- clean replay depend on legacy functions that are not part of this schema.
-do $
+do $function_hardening$
 declare
   function_signature text;
 begin
@@ -115,4 +115,4 @@ begin
     end if;
   end loop;
 end;
-$;
+$function_hardening$;
