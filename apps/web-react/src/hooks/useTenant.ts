@@ -10,9 +10,9 @@ export type SchoolContext = {
 };
 
 /**
- * Resolve identity, roles and permissions.
- * Single-school deployment with no tenancy: there is exactly one school, so
- * queries are unscoped and no tenant record is looked up.
+ * Resolve the signed-in identity and selected role for the current workspace.
+ * Transitional: production roles are still global until tenant memberships
+ * replace user_roles as the authorization source.
  */
 export function useTenant() {
   return useQuery({
