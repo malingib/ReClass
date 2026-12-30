@@ -2,7 +2,7 @@ import * as React from 'react';
 import { useEffect, useState } from 'react';
 import { Navigate } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
-import { getStoredActiveRole, isRole, setStoredActiveRole, permissionsForRoles, type Permission } from '@/lib/rbac';
+import { getStoredActiveRole, isRole, setStoredActiveRole, rolePermissions, type Permission } from '@/lib/rbac';
 
 export function ProtectedRoute({
   allowedRoles,
@@ -31,9 +31,9 @@ export function ProtectedRoute({
       if (!roleAllowed) { if (live) setState('deny'); return; }
 
       if (requiredPermissions.length) {
-        const permissions = new Set<string>(permissionsForRoles(held));
+        const permissions = new Set<string>(rolePermissions[effective] ?? []);
         try {
-          const { data: roleRows } = await supabase.from('role_permissions').select('permission_id').in('role', held);
+          const { data: roleRows } = await supabase.from('role_permissions').select('permission_id').eq('role', effective);
           const ids = [...new Set(((roleRows ?? []) as { permission_id: string }[]).map((r) => r.permission_id))];
           if (ids.length) {
             const { data: permissionRows } = await supabase.from('permissions').select('code').in('id', ids);
@@ -42,7 +42,7 @@ export function ProtectedRoute({
         } catch {
           // Tables absent — code map stands.
         }
-        const authorized = held.includes('super_admin') || requiredPermissions.some((permission) => permissions.has(permission));
+        const authorized = requiredPermissions.some((permission) => permissions.has(permission));
         if (!authorized) { if (live) setState('deny'); return; }
       }
       if (live) setState('ok');
