@@ -35,17 +35,7 @@ export const PERMISSIONS = {
 export function hasPermission(permissions: readonly string[], permission: Permission) { return permissions.includes(permission); }
 export function hasAnyPermission(permissions: readonly string[], required: readonly Permission[]) { return required.some((permission) => permissions.includes(permission)); }
 
-const ALL_PERMISSIONS: Permission[] = [
-  'school.finance.view', 'school.finance.manage', 'school.finance.approve', 'school.finance.reconcile', 'school.finance.report',
-  'reclass.programme.view', 'reclass.programme.manage',
-  'reclass.teaching.view', 'reclass.teaching.manage',
-  'reclass.attendance.view', 'reclass.attendance.manage',
-  'reclass.committee.view', 'reclass.committee.manage',
-  'reclass.finance.view', 'reclass.finance.manage', 'reclass.finance.approve', 'reclass.finance.reconcile', 'reclass.finance.report',
-  'reclass.payments.view', 'reclass.payments.manage',
-  'reclass.reports.view',
-  'users.manage', 'settings.manage', 'audit.view',
-];
+
 
 /**
  * Canonical role → permission map. The `role_permissions` / `permissions`
