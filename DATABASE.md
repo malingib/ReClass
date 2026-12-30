@@ -2,6 +2,8 @@
 
 > Current-state note (2026-08-01): the consolidated current audit is [AUDIT-2026-08.md](AUDIT-2026-08.md). Verify all migration and RLS statements against a live disposable database; this document records the prior detailed analysis and known replay concerns.
 
+**Architecture decision update (2026-12-30):** The approved target is a shared multi-tenant database (Option A). The live schema remains effectively single-school. In particular, the later historical migrations `20260909203746_single_school_remove_tenant_modules.sql` through `20260911000000_remove_tenancy.sql` remove tenant artifacts and must not be treated as the target design. A forward migration plan must restore tenant ownership without deleting or recreating live business records. See [Tenant and Domain Integration Contracts](docs/tenant-domain-integration-contracts.md) for the current target contract.
+
 **Audit date:** 2026-07-22  
 **Scope:** intended final PostgreSQL schema after the ordered migrations in `supabase/migrations/`, reconciled against `src/lib/supabase/database.types.ts` and application queries. This is not a claim that the hosted database is at that state. A clean migration replay is currently blocked, as documented below.
 
