@@ -1,10 +1,10 @@
 # eShule — External Integrations
 
-> **Current-state integration reference — 1 September 2026.** Provider credentials are tenant-scoped unless an operation is explicitly platform-owned. Never use platform credentials as an implicit tenant fallback.
+> **Current-state integration reference — 30 December 2026.** The target model scopes operational integrations by tenant *and domain* (`school` or `reclass`). See [Tenant and Domain Integration Contracts](tenant-domain-integration-contracts.md) for the authoritative target contract. The production database has not yet completed that migration.
 
 ## 1. Mobiwave SMS
 
-SMS is the primary feature-phone communication channel. Tenant-originated school messages use the tenant's active `school_send` Mobiwave credential.
+SMS is the primary feature-phone communication channel. School messages use the tenant's active School-domain messaging credential and approved School sender assignment. ReClass messages must resolve a separate ReClass-domain credential and sender assignment. Sharing is explicit; there is no cross-domain fallback.
 
 - API: Mobiwave SMS Platform.
 - Authentication: tenant-scoped bearer credential.
@@ -16,7 +16,7 @@ Do not place real tokens, credentials or private provider responses in documenta
 
 ## 2. Safaricom M-Pesa Daraja
 
-M-Pesa is the payment provider for supported school payment flows.
+M-Pesa is the payment provider for supported School and ReClass payment flows. The two domains may use different Daraja credentials, passkeys, shortcodes/Paybills/Tills, callback settings and payment accounts.
 
 ### STK flow
 
@@ -45,16 +45,19 @@ Never document real paybill numbers, consumer secrets, passkeys, callback secret
 
 ## 3. Credential ownership
 
-Two purposes are deliberately separate:
+Credential ownership is separated by tenant, domain, provider, purpose and environment:
 
-- `school_send`: tenant-owned school credentials used for that school's messaging and payment operations.
-- `platform_billing`: platform-owner credentials used only for explicit Mobiwave/platform operations.
+- `school`: credentials used only for School-domain operations.
+- `reclass`: credentials used only for ReClass-domain operations.
+- `platform_billing`: platform-owner credentials used only for explicit MobiWave/platform operations.
+
+The same provider implementation may be shared in code. Credentials and payment accounts are not shared unless an explicit, audited assignment authorizes the destination domain.
 
 For a school-originated operation:
 
 ```text
-Tenant production school_send
-        -> tenant sandbox school_send (where allowed)
+Tenant + domain + purpose + production
+        -> same tenant + domain + purpose + sandbox (only where explicitly allowed)
         -> CREDS_NOT_FOUND
 ```
 
