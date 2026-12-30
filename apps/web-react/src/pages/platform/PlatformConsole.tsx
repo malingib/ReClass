@@ -112,8 +112,6 @@ export default function PlatformConsole() {
   const loading = schoolQuery.isLoading || credentialsQuery.isLoading || remedialQuery.isLoading;
   const school = schoolQuery.data;
   const credentials = credentialsQuery.data ?? [];
-  const mpesaCredentials = credentials.filter((item) => item.provider === 'mpesa');
-  const platformScoped = credentials.filter((item) => item.scope === 'platform');
   const credentialsSummary = credentialsQuery.isError ? 'Unavailable' : `${credentials.length} recorded`;
 
   if (loading) {
