@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
-import { getStoredActiveRole, isRole, setStoredActiveRole, permissionsForRoles, type Permission, type Role } from '@/lib/rbac';
+import { getStoredActiveRole, isRole, setStoredActiveRole, rolePermissions, type Permission, type Role } from '@/lib/rbac';
 
 export type SchoolContext = {
   userId: string;
@@ -30,9 +30,9 @@ export function useTenant() {
 
       // Code map is the source of truth (role_permissions tables don't exist
       // yet); supplement with DB rows when the tables ship.
-      const permissions = new Set<Permission>(permissionsForRoles(roles));
+      const permissions = new Set<Permission>(activeRole ? rolePermissions[activeRole] : []);
       try {
-        const { data: roleRows } = await supabase.from('role_permissions').select('role, permission_id').in('role', roles);
+        const { data: roleRows } = await supabase.from('role_permissions').select('role, permission_id').eq('role', activeRole);
         const ids = [...new Set(((roleRows ?? []) as { permission_id: string }[]).map((row) => row.permission_id))];
         if (ids.length) {
           const { data: permissionRows } = await supabase.from('permissions').select('id, code').in('id', ids);
