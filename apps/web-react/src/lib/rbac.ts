@@ -47,9 +47,9 @@ export function hasAnyPermission(permissions: readonly string[], required: reado
  */
 export const rolePermissions: Record<Role, Permission[]> = {
   super_admin: ['platform.tenants.view', 'platform.tenants.manage', 'platform.integrations.view', 'platform.integrations.manage', 'platform.audit.view', 'platform.support.manage'],
-  school_admin: ['school.finance.view', 'school.finance.manage', 'school.finance.report', 'reclass.programme.view', 'reclass.programme.manage', 'reclass.teaching.view', 'reclass.teaching.manage', 'reclass.attendance.view', 'reclass.attendance.manage', 'reclass.committee.view', 'reclass.committee.manage', 'reclass.finance.view', 'reclass.finance.manage', 'reclass.finance.report', 'reclass.payments.view', 'reclass.payments.manage', 'reclass.reports.view', 'users.manage', 'settings.manage', 'audit.view'],
-  principal: ['school.finance.view', 'school.finance.report', 'reclass.programme.view', 'reclass.teaching.view', 'reclass.attendance.view', 'reclass.committee.view', 'reclass.finance.view', 'reclass.finance.report', 'reclass.payments.view', 'reclass.reports.view', 'audit.view'],
-  teacher: ['reclass.teaching.view', 'reclass.attendance.view'],
+  school_admin: ['school.finance.view', 'school.finance.manage', 'school.finance.report', 'users.manage', 'settings.manage', 'audit.view'],
+  principal: ['school.finance.view', 'school.finance.report', 'audit.view'],
+  teacher: [],
   remedial_teacher: ['reclass.programme.view', 'reclass.teaching.view', 'reclass.teaching.manage', 'reclass.attendance.view', 'reclass.attendance.manage'],
   bursar: ['school.finance.view', 'school.finance.manage', 'school.finance.approve', 'school.finance.reconcile', 'school.finance.report'],
   payroll: ['school.finance.view', 'school.finance.report'],
@@ -74,9 +74,9 @@ export const USER_MANAGEMENT_ROLES: Role[] = ['school_admin'];
 export const TRANSACTION_VIEW_ROLES: Role[] = ['school_admin', 'bursar', 'principal'];
 export const TEACHER_ROLES: Role[] = ['teacher', 'remedial_teacher', 'school_admin', 'principal'];
 export const PARENT_ROLES: Role[] = ['parent'];
-export const RECLASS_ROLES: Role[] = ['reclass_chair', 'reclass_secretary', 'reclass_treasurer', 'reclass_member', 'remedial_teacher', 'school_admin', 'principal'];
-export const RECLASS_FINANCE_ROLES: Role[] = ['reclass_treasurer', 'reclass_chair', 'school_admin', 'principal'];
-export const RECLASS_COMMITTEE_ROLES: Role[] = ['reclass_chair', 'reclass_secretary', 'reclass_treasurer', 'reclass_member', 'school_admin', 'principal'];
+export const RECLASS_ROLES: Role[] = ['reclass_chair', 'reclass_secretary', 'reclass_treasurer', 'reclass_member', 'remedial_teacher'];
+export const RECLASS_FINANCE_ROLES: Role[] = ['reclass_treasurer', 'reclass_chair'];
+export const RECLASS_COMMITTEE_ROLES: Role[] = ['reclass_chair', 'reclass_secretary', 'reclass_treasurer', 'reclass_member'];
 export const SUPER_ADMIN_ROLES: Role[] = ['super_admin'];
 const ACTIVE_ROLE_KEY = 'eshule_active_role';
 export function getStoredActiveRole(): Role | null { const v = localStorage.getItem(ACTIVE_ROLE_KEY); return v && isRole(v) ? v : null; }
