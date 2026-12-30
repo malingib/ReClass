@@ -46,9 +46,9 @@ const ALL_ADMIN: Role[] = ['school_admin', 'principal', 'bursar'];
 const TEACHER_ROLES: Role[] = ['teacher', 'remedial_teacher', 'school_admin', 'principal'];
 const TEACHER_ONLY: Role[] = ['teacher', 'remedial_teacher'];
 const TEACHER_OVERSIGHT: Role[] = ['teacher', 'remedial_teacher', 'school_admin', 'principal'];
-const RECLASS_ALL: Role[] = ['reclass_chair', 'reclass_secretary', 'reclass_treasurer', 'reclass_member', 'remedial_teacher', 'school_admin', 'principal'];
-const RECLASS_FINANCE: Role[] = ['reclass_treasurer', 'reclass_chair', 'school_admin', 'principal'];
-const RECLASS_COMMITTEE: Role[] = ['reclass_chair', 'reclass_secretary', 'reclass_treasurer', 'reclass_member', 'school_admin', 'principal'];
+const RECLASS_ALL: Role[] = ['reclass_chair', 'reclass_secretary', 'reclass_treasurer', 'reclass_member', 'remedial_teacher'];
+const RECLASS_FINANCE: Role[] = ['reclass_treasurer', 'reclass_chair'];
+const RECLASS_COMMITTEE: Role[] = ['reclass_chair', 'reclass_secretary', 'reclass_treasurer', 'reclass_member'];
 const FINANCE_ALL: Role[] = ['school_admin', 'bursar', 'payroll', 'principal'];
 
 export const navGroups: NavGroup[] = [
