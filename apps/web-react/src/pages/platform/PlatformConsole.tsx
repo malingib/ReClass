@@ -118,6 +118,7 @@ export default function PlatformConsole() {
     mpesaCredentials.some((item) => item.scope !== 'platform' && item.is_active);
   const reclassDarajaConfigured = Boolean(remedialQuery.data?.paybill_number) &&
     mpesaCredentials.some((item) => item.scope === 'reclass' && item.is_active);
+  const credentialsSummary = credentialsQuery.isError ? 'Unavailable' : `${platformScoped.length} platform-scoped`;
 
   if (loading) {
     return <div className="space-y-6"><PageHeader title="Platform administration" description="Deployment, tenant and integration oversight." /><TableSkeleton rows={7} /></div>;
@@ -159,7 +160,7 @@ export default function PlatformConsole() {
         </Card>
         <Card>
           <CardContent className="space-y-2 p-4">
-            <div className="flex items-center justify-between"><CreditCard className="size-4 text-muted-foreground" /><Badge variant="outline">{platformScoped.length} platform-scoped</Badge></div>
+            <div className="flex items-center justify-between"><CreditCard className="size-4 text-muted-foreground" /><Badge variant="outline">{credentialsSummary}</Badge></div>
             <p className="text-lg font-semibold">Credential inventory</p>
             <p className="text-xs text-muted-foreground">Metadata only. Secret values are never read or displayed here.</p>
           </CardContent>
@@ -175,26 +176,30 @@ export default function PlatformConsole() {
           <IntegrationCard
             title="School · Daraja"
             description="School-fee collection credentials and Paybill/Till."
-            status={<State ready={schoolDarajaConfigured}>{schoolDarajaConfigured ? 'Configured' : 'Not independently configured'}</State>}
-            detail={school?.school_payment_channel === 'mpesa'
-              ? `M-Pesa selected · shortcode ${school?.mpesa_shortcode || 'not set'} · Paybill ${school?.mpesa_paybill || 'not set'}`
-              : `Current school collection channel: ${school?.school_payment_channel ?? 'not set'}`}
+            status={<State ready={schoolDarajaConfigured}>{schoolQuery.isError || credentialsQuery.isError ? 'Unable to verify' : schoolDarajaConfigured ? 'Configured' : 'Not independently configured'}</State>}
+            detail={schoolQuery.isError || credentialsQuery.isError
+              ? 'School Daraja configuration metadata could not be read.'
+              : school?.school_payment_channel === 'mpesa'
+                ? `M-Pesa selected · shortcode ${school?.mpesa_shortcode || 'not set'} · Paybill ${school?.mpesa_paybill || 'not set'}`
+                : `Current school collection channel: ${school?.school_payment_channel ?? 'not set'}`}
             icon={CreditCard}
           />
           <IntegrationCard
             title="ReClass · Daraja"
             description="ReClass fee collection credentials and its separate Paybill/Till."
-            status={<State ready={reclassDarajaConfigured}>{reclassDarajaConfigured ? 'Configured' : 'Not independently configured'}</State>}
-            detail={remedialQuery.data?.paybill_number
-              ? `ReClass Paybill ${remedialQuery.data.paybill_number} · account prefix ${remedialQuery.data.account_prefix || 'not set'}`
-              : 'No separate ReClass Paybill configuration is currently recorded.'}
+            status={<State ready={reclassDarajaConfigured}>{remedialQuery.isError || credentialsQuery.isError ? 'Unable to verify' : reclassDarajaConfigured ? 'Configured' : 'Not independently configured'}</State>}
+            detail={remedialQuery.isError || credentialsQuery.isError
+              ? 'ReClass Daraja configuration metadata could not be read.'
+              : remedialQuery.data?.paybill_number
+                ? `ReClass Paybill ${remedialQuery.data.paybill_number} · account prefix ${remedialQuery.data.account_prefix || 'not set'}`
+                : 'No separate ReClass Paybill configuration is currently recorded.'}
             icon={CreditCard}
           />
           <IntegrationCard
             title="School · SMS sender"
             description="Approved sender identity for school communications."
-            status={<State ready={Boolean(school?.sms_sender_id)}>{school?.sms_sender_id ? 'Sender recorded' : 'Not configured'}</State>}
-            detail={school?.sms_sender_id || 'No school sender ID recorded.'}
+            status={<State ready={Boolean(school?.sms_sender_id)}>{schoolQuery.isError ? 'Unable to verify' : school?.sms_sender_id ? 'Sender recorded' : 'Not configured'}</State>}
+            detail={schoolQuery.isError ? 'School sender configuration could not be read.' : school?.sms_sender_id || 'No school sender ID recorded.'}
             icon={MessageSquare}
           />
           <IntegrationCard
