@@ -13,7 +13,90 @@ as $$
     where ur.user_id = auth.uid()
       and ur.role = p_role
   );
-$$;
+$;
+
+-- Compatibility permission helpers required by later historical RLS migrations.
+-- This is deliberately a legacy single-school role map so clean replay remains
+-- deterministic. The approved tenant migration must replace these checks with
+-- tenant-membership + domain-scoped permission resolution before SaaS rollout.
+create or replace function public.current_user_has_permission(p_permission text)
+returns boolean
+language sql
+stable
+security definer
+set search_path = public
+as $permission$
+  select exists (
+    select 1
+    from public.user_roles ur
+    where ur.user_id = auth.uid()
+      and case p_permission
+        when 'platform.tenants.view' then ur.role = 'super_admin'
+        when 'platform.tenants.manage' then ur.role = 'super_admin'
+        when 'platform.integrations.view' then ur.role = 'super_admin'
+        when 'platform.integrations.manage' then ur.role = 'super_admin'
+        when 'platform.audit.view' then ur.role = 'super_admin'
+        when 'platform.support.manage' then ur.role = 'super_admin'
+        when 'school.finance.view' then ur.role in ('school_admin','principal','bursar','payroll')
+        when 'school.finance.manage' then ur.role in ('school_admin','bursar')
+        when 'school.finance.approve' then ur.role = 'bursar'
+        when 'school.finance.reconcile' then ur.role = 'bursar'
+        when 'school.finance.report' then ur.role in ('school_admin','principal','bursar','payroll')
+        when 'reclass.programme.view' then ur.role in ('remedial_teacher','reclass_chair','reclass_secretary','reclass_treasurer','reclass_member')
+        when 'reclass.programme.manage' then ur.role in ('remedial_teacher','reclass_chair')
+        when 'reclass.teaching.view' then ur.role in ('remedial_teacher','reclass_chair','reclass_secretary','reclass_treasurer','reclass_member')
+        when 'reclass.teaching.manage' then ur.role = 'remedial_teacher'
+        when 'reclass.attendance.view' then ur.role in ('remedial_teacher','reclass_chair','reclass_secretary','reclass_treasurer','reclass_member')
+        when 'reclass.attendance.manage' then ur.role in ('remedial_teacher','reclass_chair')
+        when 'reclass.committee.view' then ur.role in ('reclass_chair','reclass_secretary','reclass_treasurer','reclass_member')
+        when 'reclass.committee.manage' then ur.role in ('reclass_chair','reclass_secretary')
+        when 'reclass.finance.view' then ur.role in ('reclass_chair','reclass_treasurer')
+        when 'reclass.finance.manage' then ur.role = 'reclass_treasurer'
+        when 'reclass.finance.approve' then ur.role = 'reclass_chair'
+        when 'reclass.finance.reconcile' then ur.role = 'reclass_treasurer'
+        when 'reclass.finance.report' then ur.role in ('reclass_chair','reclass_treasurer')
+        when 'reclass.payments.view' then ur.role in ('reclass_chair','reclass_treasurer')
+        when 'reclass.payments.manage' then ur.role = 'reclass_treasurer'
+        when 'reclass.reports.view' then ur.role in ('reclass_chair','reclass_secretary','reclass_treasurer','reclass_member')
+        when 'users.manage' then ur.role = 'school_admin'
+        when 'settings.manage' then ur.role = 'school_admin'
+        when 'audit.view' then ur.role in ('school_admin','principal')
+        else false
+      end
+  );
+$permission$;
+
+create or replace function public.current_user_has_any_permission(p_permissions text[])
+returns boolean
+language sql
+stable
+security definer
+set search_path = public
+as $any_permission$
+  select coalesce(bool_or(public.current_user_has_permission(permission_code)), false)
+  from unnest(coalesce(p_permissions, array[]::text[])) as permission_code;
+$any_permission$;
+
+create or replace function public.current_user_is_staff()
+returns boolean
+language sql
+stable
+security definer
+set search_path = public
+as $staff$
+  select exists (
+    select 1 from public.user_roles ur
+    where ur.user_id = auth.uid()
+      and ur.role <> 'parent'
+  );
+$staff$;
+
+revoke all on function public.current_user_has_permission(text) from public, anon;
+grant execute on function public.current_user_has_permission(text) to authenticated;
+revoke all on function public.current_user_has_any_permission(text[]) from public, anon;
+grant execute on function public.current_user_has_any_permission(text[]) to authenticated;
+revoke all on function public.current_user_is_staff() from public, anon;
+grant execute on function public.current_user_is_staff() to authenticated;
 
 -- Phase 2E: ReClass database authorization hardening
 -- Bootstrap helpers are defined before policies reference them. Later
