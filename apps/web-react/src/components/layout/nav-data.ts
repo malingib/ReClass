@@ -108,6 +108,7 @@ export const navGroups: NavGroup[] = [
       { title: 'Fees', url: '/admin/fee', icon: Coins, roles: RECLASS_FINANCE },
       { title: 'Parent Payments', url: '/admin/parent-payments', icon: ReceiptText, roles: RECLASS_FINANCE },
       { title: 'Payroll', url: '/reclass/finance/payroll', icon: Wallet, roles: RECLASS_FINANCE },
+      { title: 'Integrations', url: '/reclass/settings/integrations', icon: Settings, roles: RECLASS_FINANCE },
       { title: 'Scheduling', url: '/admin/scheduling', icon: CalendarClock, roles: RECLASS_ALL },
     ],
   },
