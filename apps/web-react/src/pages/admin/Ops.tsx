@@ -839,4 +839,3 @@ export function SchoolSettings() {
   );
 }
 
-export const TenantSettings = SchoolSettings;
