@@ -18,7 +18,7 @@ export type School = {
   settings?: Record<string, unknown> | null;
 };
 
-/** Single-school deployment with no tenancy: the one row in school_settings. */
+/** Transitional singleton school-settings read; tenant scoping will replace this after membership authorization ships. */
 export function useSchool() {
   return useQuery({
     queryKey: ['school'],
