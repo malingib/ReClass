@@ -75,10 +75,10 @@ export function permissionsForRoles(roles: readonly Role[]): Permission[] {
 export const ADMIN_ROLES: Role[] = ['school_admin', 'principal', 'bursar'];
 export const MEMBER_MANAGEMENT_ROLES: Role[] = ['school_admin', 'principal'];
 export const FINANCE_ROLES: Role[] = ['school_admin', 'bursar', 'payroll'];
-export const COMPLIANCE_ROLES: Role[] = ['school_admin', 'super_admin', 'principal'];
+export const COMPLIANCE_ROLES: Role[] = ['school_admin', 'principal'];
 export const REPORTS_ROLES: Role[] = ['school_admin', 'principal', 'bursar', 'payroll'];
 export const SETTINGS_ROLES: Role[] = ['school_admin'];
-export const USER_MANAGEMENT_ROLES: Role[] = ['school_admin', 'super_admin'];
+export const USER_MANAGEMENT_ROLES: Role[] = ['school_admin'];
 export const TRANSACTION_VIEW_ROLES: Role[] = ['school_admin', 'bursar', 'principal'];
 export const TEACHER_ROLES: Role[] = ['teacher', 'remedial_teacher', 'school_admin', 'principal'];
 export const PARENT_ROLES: Role[] = ['parent'];
