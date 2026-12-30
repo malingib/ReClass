@@ -30,6 +30,7 @@ import * as Reports from '@/pages/reports/Reports';
 import * as HRM from '@/pages/hrm/HRM';
 import PlatformConsole from '@/pages/platform/PlatformConsole';
 import ReclassIntegrations from '@/pages/reclass/ReclassIntegrations';
+import SchoolIntegrations from '@/pages/settings/SchoolIntegrations';
 
 function shell(roles: readonly string[], el: React.ReactNode, permissions: readonly Permission[] = []) {
   return <ProtectedRoute allowedRoles={roles} requiredPermissions={permissions}><AuthenticatedLayout>{el}</AuthenticatedLayout></ProtectedRoute>;
@@ -131,6 +132,7 @@ export default function App() {
     <Route path="/admin/settings/school" element={shell(SETTINGS_ROLES, <Settings.SchoolProfile />)} />
     <Route path="/admin/settings/academic-year" element={shell(SETTINGS_ROLES, <Settings.AcademicYear />)} />
     <Route path="/admin/settings/payment" element={shell(SETTINGS_ROLES, <Settings.PaymentSettings />)} />
+    <Route path="/admin/settings/integrations" element={shell(SETTINGS_ROLES, <SchoolIntegrations />, [PERMISSIONS.settings.manage])} />
 
     {/* ── ReClass ── */}
     <Route path="/reclass" element={shell(RECLASS_ROLES, <Reclass.ReclassDashboard />, [PERMISSIONS.reclassProgramme.view])} />
