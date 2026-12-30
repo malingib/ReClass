@@ -64,14 +64,19 @@ export function useAuthorization() {
       if (!data.session) return;
       const uid = data.session.user.id;
       const { data: rows } = await supabase.from('user_roles').select('role').eq('user_id', uid);
-      const held = ((rows ?? []) as { role: string }[]).map((r) => r.role);
+      const held = ((rows ?? []) as { role: string }[]).map((r) => r.role).filter(isRole);
       setRoles(held);
-      const merged = new Set<string>(permissionsForRoles(held.filter(isRole)));
-      const { data: roleRows } = await supabase.from('role_permissions').select('permission_id').in('role', held);
-      const ids = [...new Set(((roleRows ?? []) as { permission_id: string }[]).map((r) => r.permission_id))];
-      if (!ids.length) { setPermissions([...merged]); return; }
-      const { data: permissionRows } = await supabase.from('permissions').select('code').in('id', ids);
-      for (const r of ((permissionRows ?? []) as { code: string }[])) merged.add(r.code);
+      const stored = getStoredActiveRole();
+      const effective = stored && held.includes(stored) ? stored : held[0];
+      const merged = new Set<string>(effective ? rolePermissions[effective] ?? [] : []);
+      if (effective) {
+        const { data: roleRows } = await supabase.from('role_permissions').select('permission_id').eq('role', effective);
+        const ids = [...new Set(((roleRows ?? []) as { permission_id: string }[]).map((r) => r.permission_id))];
+        if (ids.length) {
+          const { data: permissionRows } = await supabase.from('permissions').select('code').in('id', ids);
+          for (const r of ((permissionRows ?? []) as { code: string }[])) merged.add(r.code);
+        }
+      }
       setPermissions([...merged]);
     })();
   }, []);
