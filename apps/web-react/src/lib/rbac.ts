@@ -5,8 +5,8 @@ export const roleLabels: Record<Role, string> = {
   reclass_chair: 'ReClass Chair', reclass_secretary: 'ReClass Secretary', reclass_treasurer: 'ReClass Treasurer', reclass_member: 'ReClass Committee Member', parent: 'Parent',
 };
 export const roleHome: Record<Role, string> = {
-  super_admin: '/super-admin', school_admin: '/admin', principal: '/principal', teacher: '/teacher', remedial_teacher: '/teacher', bursar: '/bursar', payroll: '/payroll',
-  reclass_chair: '/teacher/committee', reclass_secretary: '/teacher/committee', reclass_treasurer: '/teacher/committee/payroll', reclass_member: '/teacher/committee', parent: '/parent',
+  super_admin: '/super-admin', school_admin: '/admin', principal: '/principal', teacher: '/teacher', remedial_teacher: '/reclass', bursar: '/bursar', payroll: '/payroll',
+  reclass_chair: '/reclass', reclass_secretary: '/reclass', reclass_treasurer: '/reclass', reclass_member: '/reclass', parent: '/parent',
 };
 export function isRole(r: string): r is Role { return r in roleHome; }
 
