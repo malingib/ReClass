@@ -41,15 +41,15 @@ export type NavGroup = {
   items: NavItem[];
 };
 
-const ADMIN: Role[] = ['school_admin', 'super_admin'];
-const ALL_ADMIN: Role[] = ['school_admin', 'super_admin', 'principal', 'bursar'];
-const TEACHER_ROLES: Role[] = ['teacher', 'remedial_teacher', 'school_admin', 'super_admin', 'principal'];
+const ADMIN: Role[] = ['school_admin'];
+const ALL_ADMIN: Role[] = ['school_admin', 'principal', 'bursar'];
+const TEACHER_ROLES: Role[] = ['teacher', 'remedial_teacher', 'school_admin', 'principal'];
 const TEACHER_ONLY: Role[] = ['teacher', 'remedial_teacher'];
-const TEACHER_OVERSIGHT: Role[] = ['teacher', 'remedial_teacher', 'school_admin', 'super_admin', 'principal'];
-const RECLASS_ALL: Role[] = ['reclass_chair', 'reclass_secretary', 'reclass_treasurer', 'reclass_member', 'remedial_teacher', 'school_admin', 'super_admin', 'principal'];
-const RECLASS_FINANCE: Role[] = ['reclass_treasurer', 'reclass_chair', 'school_admin', 'super_admin', 'principal'];
-const RECLASS_COMMITTEE: Role[] = ['reclass_chair', 'reclass_secretary', 'reclass_treasurer', 'reclass_member', 'school_admin', 'super_admin', 'principal'];
-const FINANCE_ALL: Role[] = ['school_admin', 'super_admin', 'bursar', 'payroll', 'principal'];
+const TEACHER_OVERSIGHT: Role[] = ['teacher', 'remedial_teacher', 'school_admin', 'principal'];
+const RECLASS_ALL: Role[] = ['reclass_chair', 'reclass_secretary', 'reclass_treasurer', 'reclass_member', 'remedial_teacher', 'school_admin', 'principal'];
+const RECLASS_FINANCE: Role[] = ['reclass_treasurer', 'reclass_chair', 'school_admin', 'principal'];
+const RECLASS_COMMITTEE: Role[] = ['reclass_chair', 'reclass_secretary', 'reclass_treasurer', 'reclass_member', 'school_admin', 'principal'];
+const FINANCE_ALL: Role[] = ['school_admin', 'bursar', 'payroll', 'principal'];
 
 export const navGroups: NavGroup[] = [
   {
@@ -202,8 +202,8 @@ export const navGroups: NavGroup[] = [
         icon: Coins,
         roles: FINANCE_ALL,
         items: [
-          { title: 'Fee Structure', url: '/admin/fees/structure', roles: ['school_admin', 'super_admin', 'bursar'] },
-          { title: 'Fee Collection', url: '/admin/fees', roles: ['school_admin', 'super_admin', 'bursar'] },
+          { title: 'Fee Structure', url: '/admin/fees/structure', roles: ['school_admin', 'bursar'] },
+          { title: 'Fee Collection', url: '/admin/fees', roles: ['school_admin', 'bursar'] },
           { title: 'Due Reports', url: '/admin/due-reports', roles: FINANCE_ALL },
           { title: 'Receipts', url: '/finance/receipts', roles: FINANCE_ALL },
         ],
@@ -296,7 +296,7 @@ export const navGroups: NavGroup[] = [
 ];
 
 export function filterNavByRole(groups: NavGroup[], role?: string | null): NavGroup[] {
-  if (!role) return [];
+  if (!role) return [];\n  if (role === 'super_admin') return groups.filter((group) => group.title === 'Platform');
   return groups
     .map((g) => {
       const items = g.items.filter((it) => {
