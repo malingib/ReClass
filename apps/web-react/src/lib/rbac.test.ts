@@ -68,15 +68,21 @@ describe('permission map', () => {
     expect(hasPermission(rolePermissions.parent, 'school.finance.view')).toBe(false);
   });
 
-  it('keeps remedial finance under committee finance roles', () => {
-    expect(hasPermission(rolePermissions.reclass_treasurer, 'reclass.finance.manage')).toBe(true);
-    expect(hasPermission(rolePermissions.reclass_member, 'reclass.finance.manage')).toBe(false);
+  it('keeps School and ReClass authority separate', () => {
+    expect(hasPermission(rolePermissions.school_admin, 'school.finance.manage')).toBe(true);
+    expect(hasPermission(rolePermissions.school_admin, 'reclass.finance.view')).toBe(false);
+    expect(hasPermission(rolePermissions.principal, 'reclass.committee.view')).toBe(false);
+    expect(hasPermission(rolePermissions.teacher, 'reclass.attendance.view')).toBe(false);
+    expect(RECLASS_ROLES).not.toContain('school_admin');
+    expect(RECLASS_FINANCE_ROLES).not.toContain('principal');
+    expect(RECLASS_COMMITTEE_ROLES).not.toContain('school_admin');
   });
 
-  it('requires manage for attendance review, view for marking', () => {
+  it('requires ReClass membership and manage for attendance review', () => {
+    expect(hasPermission(rolePermissions.remedial_teacher, 'reclass.attendance.view')).toBe(true);
     expect(hasPermission(rolePermissions.remedial_teacher, 'reclass.attendance.manage')).toBe(true);
-    expect(hasPermission(rolePermissions.teacher, 'reclass.attendance.view')).toBe(true);
-    expect(hasPermission(rolePermissions.teacher, 'reclass.attendance.manage')).toBe(false);
+    expect(hasPermission(rolePermissions.reclass_member, 'reclass.attendance.view')).toBe(true);
+    expect(hasPermission(rolePermissions.reclass_member, 'reclass.attendance.manage')).toBe(false);
   });
 });
 
@@ -94,10 +100,14 @@ describe('permission helpers', () => {
     expect(hasAnyPermission(perms, [])).toBe(false);
   });
 
-  it('permissionsForRoles unions and dedupes across roles', () => {
-    const merged = permissionsForRoles(['bursar', 'teacher']);
-    expect(merged).toContain('school.finance.view');
-    expect(merged).toContain('reclass.attendance.view');
-    expect(new Set(merged).size).toBe(merged.length);
+  it('permissionsForRoles unions and dedupes explicitly held domain roles', () => {
+    const schoolOnly = permissionsForRoles(['bursar', 'teacher']);
+    expect(schoolOnly).toContain('school.finance.view');
+    expect(schoolOnly).not.toContain('reclass.attendance.view');
+
+    const dualDomain = permissionsForRoles(['bursar', 'remedial_teacher']);
+    expect(dualDomain).toContain('school.finance.view');
+    expect(dualDomain).toContain('reclass.attendance.view');
+    expect(new Set(dualDomain).size).toBe(dualDomain.length);
   });
 });
