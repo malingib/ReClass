@@ -296,7 +296,8 @@ export const navGroups: NavGroup[] = [
 ];
 
 export function filterNavByRole(groups: NavGroup[], role?: string | null): NavGroup[] {
-  if (!role) return [];\n  if (role === 'super_admin') return groups.filter((group) => group.title === 'Platform');
+  if (!role) return [];
+  if (role === 'super_admin') return groups.filter((group) => group.title === 'Platform');
   return groups
     .map((g) => {
       const items = g.items.filter((it) => {
