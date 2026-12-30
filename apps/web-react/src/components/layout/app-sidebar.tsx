@@ -300,11 +300,11 @@ function WorkspaceSwitcher({ collapsed }: { collapsed: boolean }) {
   return (
     <div ref={ref} className="relative px-3 py-3">
       <button
-        onClick={() => setOpen(!open)}
+        onClick={() => { if (ctx?.roles && ctx.roles.length > 1) setOpen(!open); }}
         className="flex w-full items-center gap-3 rounded-xl p-2.5 text-left transition-colors hover:bg-sidebar-accent"
       >
         <div className="grid size-10 shrink-0 place-items-center rounded-xl bg-primary text-sm font-bold text-primary-foreground shadow-lg shadow-primary/20">
-          P
+          {workspaceInitial}
         </div>
         <div className="min-w-0 flex-1">
           <div className="truncate text-sm font-semibold text-sidebar-foreground">{workspaceName}</div>
@@ -348,14 +348,7 @@ function WorkspaceSwitcher({ collapsed }: { collapsed: boolean }) {
               )}
             </button>
           ))}
-          <div className="my-2 border-t border-sidebar-border" />
-          <button
-            onClick={() => setOpen(false)}
-            className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm text-muted-foreground transition-colors hover:bg-sidebar-accent hover:text-sidebar-foreground"
-          >
-            <LogIn className="size-4" />
-            Switch Account
-          </button>
+
         </div>
       )}
     </div>
