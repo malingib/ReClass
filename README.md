@@ -1,5 +1,8 @@
 # eShule
 
+> **Architecture status (30 December 2026):** The approved target is one shared Supabase project with tenant-isolated school workspaces. The live database is still effectively single-school; tenant onboarding is not enabled until the forward migration, backfill, RLS and two-tenant tests are complete. School and ReClass are separate authorization, finance and messaging domains. See [the tenant/domain integration contract](docs/tenant-domain-integration-contracts.md).
+
+
 > **School operations, connected and accountable.**
 >
 > eShule is a multi-tenant school-operations platform for schools that need one operational system across administration, student lifecycle, teaching operations, finance, payroll, communication, governance and programme workflows.
