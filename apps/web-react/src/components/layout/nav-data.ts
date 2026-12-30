@@ -213,19 +213,19 @@ export const navGroups: NavGroup[] = [
         icon: ReceiptText,
         roles: ['school_admin', 'bursar', 'payroll'],
         items: [
-          { title: 'Invoices', url: '/finance/invoices', roles: ['school_admin', 'super_admin', 'bursar', 'payroll'] },
-          { title: 'Invoice Details', url: '/finance/invoice-details', roles: ['school_admin', 'super_admin', 'bursar', 'payroll'] },
-          { title: 'Payment History', url: '/finance/payment-history', roles: ['school_admin', 'super_admin', 'bursar', 'payroll'] },
+          { title: 'Invoices', url: '/finance/invoices', roles: ['school_admin', 'bursar', 'payroll'] },
+          { title: 'Invoice Details', url: '/finance/invoice-details', roles: ['school_admin', 'bursar', 'payroll'] },
+          { title: 'Payment History', url: '/finance/payment-history', roles: ['school_admin', 'bursar', 'payroll'] },
         ],
       },
       {
         title: 'Accounts',
         icon: Wallet,
-        roles: ['school_admin', 'super_admin', 'bursar', 'payroll'],
+        roles: ['school_admin', 'bursar', 'payroll'],
         items: [
           { title: 'Expenses', url: '/finance/expenses', roles: ['school_admin', 'bursar'] },
-          { title: 'Income', url: '/finance/income', roles: ['school_admin', 'super_admin', 'bursar'] },
-          { title: 'Financial Reports', url: '/finance/financial-reports', roles: ['school_admin', 'super_admin', 'bursar', 'payroll'] },
+          { title: 'Income', url: '/finance/income', roles: ['school_admin', 'bursar'] },
+          { title: 'Financial Reports', url: '/finance/financial-reports', roles: ['school_admin', 'bursar', 'payroll'] },
         ],
       },
     ],
@@ -286,9 +286,9 @@ export const navGroups: NavGroup[] = [
       {
         title: 'Financial Settings',
         icon: Landmark,
-        roles: ['school_admin', 'super_admin', 'bursar'],
+        roles: ['school_admin', 'bursar'],
         items: [
-          { title: 'Payment Settings', url: '/admin/settings/payment', roles: ['school_admin', 'super_admin', 'bursar'] },
+          { title: 'Payment Settings', url: '/admin/settings/payment', roles: ['school_admin', 'bursar'] },
         ],
       },
     ],
