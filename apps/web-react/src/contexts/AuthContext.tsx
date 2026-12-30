@@ -30,7 +30,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     (role: Role, held: Role[]) => {
       if (!held.includes(role)) return;
       setStoredActiveRole(role);
-      qc.invalidateQueries({ queryKey: ['tenant-context'] });
+      qc.invalidateQueries({ queryKey: ['school-context'] });
       navigate(roleHome[role], { replace: true });
     },
     [navigate, qc],
