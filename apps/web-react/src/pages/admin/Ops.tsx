@@ -688,13 +688,8 @@ export function SchoolSettings() {
                   placeholder="Africa/Nairobi"
                 />
               </Field>
-              <Field label="SMS sender name" hint="3–11 characters shown as the SMS sender.">
-                <Input
-                  value={form.sms_sender_id}
-                  onChange={(e) => set('sms_sender_id', e.target.value)}
-                  placeholder="ESHULE"
-                  maxLength={11}
-                />
+              <Field label="School SMS sender name" hint="Sender editing is locked until domain-specific routing is enforced.">
+                <Input value={form.sms_sender_id} disabled placeholder="Not configured" maxLength={11} />
               </Field>
             </div>
           </CardContent>
