@@ -73,6 +73,8 @@ export const navGroups: NavGroup[] = [
     items: [
       { title: 'Platform overview', url: '/super-admin', icon: LayoutDashboard, roles: ['super_admin'] },
       { title: 'Tenant readiness', url: '/admin/tenant-settings', icon: Building2, roles: ['super_admin'] },
+      { title: 'Integrations', url: '/super-admin/settings', icon: Settings, roles: ['super_admin'] },
+      { title: 'Audit trail', url: '/super-admin/audit', icon: ClipboardCheck, roles: ['super_admin'] },
     ],
   },
   {
