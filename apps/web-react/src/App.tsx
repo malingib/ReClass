@@ -28,6 +28,7 @@ import * as FeesExtra from '@/pages/finance/FeesExtra';
 import * as Settings from '@/pages/settings/Settings';
 import * as Reports from '@/pages/reports/Reports';
 import * as HRM from '@/pages/hrm/HRM';
+import PlatformConsole from '@/pages/platform/PlatformConsole';
 
 function shell(roles: readonly string[], el: React.ReactNode, permissions: readonly Permission[] = []) {
   return <ProtectedRoute allowedRoles={roles} requiredPermissions={permissions}><AuthenticatedLayout>{el}</AuthenticatedLayout></ProtectedRoute>;
@@ -120,8 +121,8 @@ export default function App() {
     <Route path="/admin/activities" element={shell(ADMIN_ROLES, <Tables.Calendar />)} />
 
     {/* ── Administration: Multi School ── */}
-    <Route path="/admin/tenant-settings" element={shell(SUPER_ADMIN_ROLES, <Ops.TenantSettings />)} />
-    <Route path="/admin/central-dashboard" element={shell(SUPER_ADMIN_ROLES, <Misc.SuperAdminDashboard />)} />
+    <Route path="/admin/tenant-settings" element={shell(SUPER_ADMIN_ROLES, <PlatformConsole />)} />
+    <Route path="/admin/central-dashboard" element={shell(SUPER_ADMIN_ROLES, <PlatformConsole />)} />
 
     {/* ── Settings ── */}
     <Route path="/admin/settings" element={shell(SETTINGS_ROLES, <Settings.SchoolProfile />)} />
@@ -140,6 +141,7 @@ export default function App() {
     <Route path="/admin/committee" element={shell(RECLASS_COMMITTEE_ROLES, <CommitteeManagement />, [PERMISSIONS.reclassCommittee.view])} />
     <Route path="/admin/fee" element={shell(RECLASS_FINANCE_ROLES, <Reclass.RemedialFees />, [PERMISSIONS.reclassFinance.view])} />
     <Route path="/admin/parent-payments" element={shell(RECLASS_FINANCE_ROLES, <Reclass.ParentPayments />, [PERMISSIONS.reclassPayments.view])} />
+    <Route path="/reclass/finance/payroll" element={shell(RECLASS_FINANCE_ROLES, <Reclass.RemedialPayroll />, [PERMISSIONS.reclassFinance.view])} />
     <Route path="/admin/payroll" element={shell(RECLASS_FINANCE_ROLES, <Reclass.RemedialPayroll />, [PERMISSIONS.reclassFinance.view])} />
     <Route path="/admin/remedial/receipts" element={shell(RECLASS_FINANCE_ROLES, <Reclass.ParentPayments />, [PERMISSIONS.reclassPayments.view])} />
     <Route path="/admin/scheduling" element={shell(RECLASS_ROLES, <SchedulingCalendar />, [PERMISSIONS.reclassTeaching.view])} />
@@ -185,8 +187,8 @@ export default function App() {
     <Route path="/bursar/receipts" element={shell(FINANCE_ROLES, <Finance.Receipts />)} />
 
     {/* ── Super Admin ── */}
-    <Route path="/super-admin" element={shell(SUPER_ADMIN_ROLES, <Misc.SuperAdminDashboard />)} />
-    <Route path="/super-admin/settings" element={shell(SUPER_ADMIN_ROLES, <Settings.SchoolProfile />)} />
+    <Route path="/super-admin" element={shell(SUPER_ADMIN_ROLES, <PlatformConsole />)} />
+    <Route path="/super-admin/settings" element={shell(SUPER_ADMIN_ROLES, <PlatformConsole />)} />
     <Route path="/super-admin/audit" element={shell(SUPER_ADMIN_ROLES, <Tables.Audit />)} />
 
     {/* ── Misc ── */}
