@@ -65,6 +65,38 @@ CREATE INDEX IF NOT EXISTS invoices_tenant_student_idx
   ON public.invoices (tenant_id, student_id)
   WHERE deleted_at IS NULL;
 
+-- Tenant-owned school settings. This replaces the former global singleton.
+CREATE TABLE IF NOT EXISTS public.school_settings (
+  tenant_id uuid PRIMARY KEY REFERENCES public.tenants(id) ON DELETE CASCADE,
+  name text NOT NULL,
+  slug text NOT NULL,
+  logo_url text,
+  currency text NOT NULL DEFAULT 'KES',
+  academic_year text DEFAULT '2026',
+  timezone text NOT NULL DEFAULT 'Africa/Nairobi',
+  sms_sender_id text,
+  mpesa_shortcode text,
+  mpesa_paybill text,
+  kcb_account_no text,
+  school_payment_channel text DEFAULT 'bank',
+  remedial_payment_channel text DEFAULT 'mpesa',
+  payroll_rate_per_session numeric(10,2),
+  settings jsonb NOT NULL DEFAULT '{}'::jsonb,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now(),
+  updated_by uuid
+);
+
+CREATE UNIQUE INDEX IF NOT EXISTS school_settings_tenant_slug_uidx
+  ON public.school_settings (tenant_id, slug);
+
+ALTER TABLE public.school_settings ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS school_settings_tenant_access ON public.school_settings;
+CREATE POLICY school_settings_tenant_access
+  ON public.school_settings FOR ALL TO authenticated
+  USING (tenant_id = nullif(current_setting('app.tenant_id', true), '')::uuid)
+  WITH CHECK (tenant_id = nullif(current_setting('app.tenant_id', true), '')::uuid);
+
 -- Guard the tenancy foundation; never silently convert this database to
 -- single-school mode.
 DO $$
