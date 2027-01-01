@@ -328,7 +328,7 @@ REVOKE EXECUTE ON FUNCTION public.approve_teacher_attendance(uuid, text, text) F
 GRANT EXECUTE ON FUNCTION public.approve_teacher_attendance(uuid, text, text) TO authenticated;
 
 -- Waiver RPC is a deprecated invoice-era operation; keep it unavailable to browser callers.
-REVOKE ALL ON FUNCTION public.grant_waiver(uuid, numeric, text, uuid) FROM PUBLIC, anon, authenticated;
+-- grant_waiver was removed by the invoice lifecycle migration; no RPC remains to revoke.
 
 -- 5. Pin search_path on functions flagged by the database linter.
 ALTER FUNCTION public.enqueue_payment_reminders() SET search_path = pg_catalog, public;
