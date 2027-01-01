@@ -61,6 +61,24 @@ BEGIN
     RAISE EXCEPTION 'CROSS-TENANT READ LEAK: tenant B can read tenant A subject';
   END IF;
 
+  -- A caller without a user_roles assignment must not be able to choose
+  -- an arbitrary tenant by invoking the public context RPC.
+  PERFORM set_config('request.jwt.claim.sub', '30000000-0000-4000-8000-000000000003', true);
+  PERFORM set_config('request.jwt.claim.role', 'authenticated', true);
+  PERFORM set_config('app.tenant_id', '', true);
+
+  BEGIN
+    PERFORM public.set_tenant_context(v_tenant_b);
+    RAISE EXCEPTION 'UNAUTHORIZED TENANT CONTEXT CHANGE WAS ACCEPTED';
+  EXCEPTION
+    WHEN insufficient_privilege THEN
+      NULL;
+  END;
+
+  IF nullif(current_setting('app.tenant_id', true), '') IS NOT NULL THEN
+    RAISE EXCEPTION 'unauthorized tenant context changed app.tenant_id';
+  END IF;
+
   EXECUTE 'RESET ROLE';
 END
-$$;
+$;
