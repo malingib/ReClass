@@ -51,58 +51,61 @@ CREATE POLICY platform_config_super_admin
   USING (public.current_user_has_role('super_admin'))
   WITH CHECK (public.current_user_has_role('super_admin'));
 
--- Sensitive student records: staff or the student's linked guardian only.
-DROP POLICY IF EXISTS discipline_authenticated ON public.discipline_cases;
-DROP POLICY IF EXISTS discipline_staff_or_guardian_read ON public.discipline_cases;
-CREATE POLICY discipline_staff_or_guardian_read
-  ON public.discipline_cases FOR SELECT TO authenticated
-  USING (public.current_user_can_view_student(student_id));
+-- Optional SIS, lesson and communications modules are not present in every
+-- clean install. Apply their policies only when the corresponding table exists.
+DO $$
+DECLARE
+  tbl text;
+BEGIN
+  IF to_regclass('public.discipline_cases') IS NOT NULL THEN
+    EXECUTE 'DROP POLICY IF EXISTS discipline_authenticated ON public.discipline_cases';
+    EXECUTE 'DROP POLICY IF EXISTS discipline_staff_or_guardian_read ON public.discipline_cases';
+    EXECUTE 'CREATE POLICY discipline_staff_or_guardian_read ON public.discipline_cases FOR SELECT TO authenticated USING (public.current_user_can_view_student(student_id))';
+  END IF;
 
-DROP POLICY IF EXISTS sis_admissions_authenticated ON public.sis_admissions;
-DROP POLICY IF EXISTS sis_admissions_staff_or_guardian_read ON public.sis_admissions;
-CREATE POLICY sis_admissions_staff_or_guardian_read
-  ON public.sis_admissions FOR SELECT TO authenticated
-  USING (public.current_user_can_view_student(student_id));
+  IF to_regclass('public.sis_admissions') IS NOT NULL THEN
+    EXECUTE 'DROP POLICY IF EXISTS sis_admissions_authenticated ON public.sis_admissions';
+    EXECUTE 'DROP POLICY IF EXISTS sis_admissions_staff_or_guardian_read ON public.sis_admissions';
+    EXECUTE 'CREATE POLICY sis_admissions_staff_or_guardian_read ON public.sis_admissions FOR SELECT TO authenticated USING (public.current_user_can_view_student(student_id))';
+  END IF;
 
-DROP POLICY IF EXISTS sis_enrollments_authenticated ON public.sis_enrollments;
-DROP POLICY IF EXISTS sis_enrollments_staff_or_guardian_read ON public.sis_enrollments;
-CREATE POLICY sis_enrollments_staff_or_guardian_read
-  ON public.sis_enrollments FOR SELECT TO authenticated
-  USING (public.current_user_can_view_student(student_id));
+  IF to_regclass('public.sis_enrollments') IS NOT NULL THEN
+    EXECUTE 'DROP POLICY IF EXISTS sis_enrollments_authenticated ON public.sis_enrollments';
+    EXECUTE 'DROP POLICY IF EXISTS sis_enrollments_staff_or_guardian_read ON public.sis_enrollments';
+    EXECUTE 'CREATE POLICY sis_enrollments_staff_or_guardian_read ON public.sis_enrollments FOR SELECT TO authenticated USING (public.current_user_can_view_student(student_id))';
+  END IF;
 
-DROP POLICY IF EXISTS student_lifecycle_events_authenticated ON public.student_lifecycle_events;
-DROP POLICY IF EXISTS lifecycle_authenticated ON public.student_lifecycle_events;
-DROP POLICY IF EXISTS student_lifecycle_events_staff_read ON public.student_lifecycle_events;
-CREATE POLICY student_lifecycle_events_staff_read
-  ON public.student_lifecycle_events FOR SELECT TO authenticated
-  USING (public.current_user_is_staff());
+  IF to_regclass('public.student_lifecycle_events') IS NOT NULL THEN
+    EXECUTE 'DROP POLICY IF EXISTS student_lifecycle_events_authenticated ON public.student_lifecycle_events';
+    EXECUTE 'DROP POLICY IF EXISTS lifecycle_authenticated ON public.student_lifecycle_events';
+    EXECUTE 'DROP POLICY IF EXISTS student_lifecycle_events_staff_read ON public.student_lifecycle_events';
+    EXECUTE 'CREATE POLICY student_lifecycle_events_staff_read ON public.student_lifecycle_events FOR SELECT TO authenticated USING (public.current_user_is_staff())';
+  END IF;
 
--- Lesson plans and teacher tasks are staff workspaces, not parent-wide data.
-DROP POLICY IF EXISTS lessons_authenticated ON public.lessons;
-DROP POLICY IF EXISTS lessons_staff_read ON public.lessons;
-CREATE POLICY lessons_staff_read
-  ON public.lessons FOR SELECT TO authenticated
-  USING (public.current_user_is_staff());
+  IF to_regclass('public.lessons') IS NOT NULL THEN
+    EXECUTE 'DROP POLICY IF EXISTS lessons_authenticated ON public.lessons';
+    EXECUTE 'DROP POLICY IF EXISTS lessons_staff_read ON public.lessons';
+    EXECUTE 'CREATE POLICY lessons_staff_read ON public.lessons FOR SELECT TO authenticated USING (public.current_user_is_staff())';
+  END IF;
 
-DROP POLICY IF EXISTS teacher_tasks_authenticated ON public.teacher_tasks;
-DROP POLICY IF EXISTS teacher_tasks_staff_read ON public.teacher_tasks;
-CREATE POLICY teacher_tasks_staff_read
-  ON public.teacher_tasks FOR SELECT TO authenticated
-  USING (public.current_user_is_staff());
+  IF to_regclass('public.teacher_tasks') IS NOT NULL THEN
+    EXECUTE 'DROP POLICY IF EXISTS teacher_tasks_authenticated ON public.teacher_tasks';
+    EXECUTE 'DROP POLICY IF EXISTS teacher_tasks_staff_read ON public.teacher_tasks';
+    EXECUTE 'CREATE POLICY teacher_tasks_staff_read ON public.teacher_tasks FOR SELECT TO authenticated USING (public.current_user_is_staff())';
+  END IF;
 
--- Communication templates are administrative configuration; announcements remain
--- visible to signed-in school community members.
-DROP POLICY IF EXISTS comm_templates_authenticated ON public.comm_templates;
-DROP POLICY IF EXISTS comm_templates_settings_manage ON public.comm_templates;
-CREATE POLICY comm_templates_settings_manage
-  ON public.comm_templates FOR ALL TO authenticated
-  USING (public.current_user_has_permission('settings.manage'))
-  WITH CHECK (public.current_user_has_permission('settings.manage'));
+  IF to_regclass('public.comm_templates') IS NOT NULL THEN
+    EXECUTE 'DROP POLICY IF EXISTS comm_templates_authenticated ON public.comm_templates';
+    EXECUTE 'DROP POLICY IF EXISTS comm_templates_settings_manage ON public.comm_templates';
+    EXECUTE 'CREATE POLICY comm_templates_settings_manage ON public.comm_templates FOR ALL TO authenticated USING (public.current_user_has_permission(''settings.manage'')) WITH CHECK (public.current_user_has_permission(''settings.manage''))';
+  END IF;
 
-DROP POLICY IF EXISTS comm_announcements_authenticated ON public.comm_announcements;
-CREATE POLICY comm_announcements_authenticated
-  ON public.comm_announcements FOR SELECT TO authenticated
-  USING (true);
+  IF to_regclass('public.comm_announcements') IS NOT NULL THEN
+    EXECUTE 'DROP POLICY IF EXISTS comm_announcements_authenticated ON public.comm_announcements';
+    EXECUTE 'CREATE POLICY comm_announcements_authenticated ON public.comm_announcements FOR SELECT TO authenticated USING (true)';
+  END IF;
+END
+$$;
 
 -- Convert remaining intentionally authenticated read policies away from PUBLIC.
 DROP POLICY IF EXISTS fee_types_authenticated ON public.fee_types;
