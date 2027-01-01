@@ -332,7 +332,7 @@ GRANT EXECUTE ON FUNCTION public.approve_teacher_attendance(uuid, text, text) TO
 
 -- 5. Pin search_path on functions flagged by the database linter.
 ALTER FUNCTION public.enqueue_payment_reminders() SET search_path = pg_catalog, public;
-ALTER FUNCTION public.get_dashboard_counts(date, date) SET search_path = pg_catalog, public;
+-- get_dashboard_counts is absent from this migration chain; do not alter a non-existent RPC.
 ALTER FUNCTION public.get_attendance_overview(date, date) SET search_path = pg_catalog, public;
 ALTER FUNCTION public.get_admin_dashboard_stats() SET search_path = pg_catalog, public;
 ALTER FUNCTION public.validate_remedial_paybill_operator(uuid, text, smallint) SET search_path = pg_catalog, public;
