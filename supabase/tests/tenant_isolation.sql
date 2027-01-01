@@ -8,6 +8,7 @@ DECLARE
   v_tenant_b uuid := '20000000-0000-4000-8000-000000000002';
   v_count integer;
   v_other integer;
+  v_policy record;
 BEGIN
   SELECT id INTO v_tenant_a
   FROM public.tenants
@@ -27,6 +28,32 @@ BEGIN
     ('90000000-0000-4000-8000-000000000001', v_tenant_a, 'CI Tenant A Subject', 'CI-A'),
     ('90000000-0000-4000-8000-000000000002', v_tenant_b, 'CI Tenant B Subject', 'CI-B')
   ON CONFLICT (id) DO NOTHING;
+
+  -- Every permissive policy on tenant-owned tables must itself carry a
+  -- tenant predicate. PostgreSQL ORs permissive policies, so one broad policy
+  -- can defeat an otherwise correct tenant_isolation policy.
+  FOR v_policy IN
+    SELECT p.tablename, p.policyname, p.cmd, p.qual, p.with_check
+    FROM pg_policies p
+    JOIN information_schema.columns c
+      ON c.table_schema = p.schemaname
+     AND c.table_name = p.tablename
+     AND c.column_name = 'tenant_id'
+    WHERE p.schemaname = 'public'
+      AND p.roles && ARRAY['authenticated','anon','public']::name[]
+      AND p.tablename NOT IN ('user_roles', 'credentials')
+  LOOP
+    IF v_policy.cmd IN ('r','w','d','*')
+       AND coalesce(v_policy.qual, '') !~* 'tenant_id' THEN
+      RAISE EXCEPTION 'UNSCOPED RLS POLICY: %.% lacks tenant predicate in USING',
+        v_policy.tablename, v_policy.policyname;
+    END IF;
+    IF v_policy.cmd IN ('a','w','*')
+       AND coalesce(v_policy.with_check, v_policy.qual, '') !~* 'tenant_id' THEN
+      RAISE EXCEPTION 'UNSCOPED RLS POLICY: %.% lacks tenant predicate in WITH CHECK',
+        v_policy.tablename, v_policy.policyname;
+    END IF;
+  END LOOP;
 
   PERFORM set_config('app.tenant_id', v_tenant_a::text, true);
   EXECUTE 'SET LOCAL ROLE authenticated';
