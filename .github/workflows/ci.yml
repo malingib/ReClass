@@ -68,9 +68,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: supabase/setup-cli@v1
+      - uses: supabase/setup-cli@v3
         with:
-          version: latest
+          version: v2.stable
       # Database-only CI does not need the full Supabase application stack.
       # Using db start avoids pulling/health-checking Studio, realtime, storage,
       # analytics and other services, making the test deterministic on runners.
