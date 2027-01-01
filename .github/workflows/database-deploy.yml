@@ -1,14 +1,8 @@
 name: Supabase database deploy
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - 'supabase/migrations/**'
-      - 'supabase/config.toml'
-      - 'supabase/functions/mpesa-callback/**'
-      - 'supabase/functions/reclass-stk/**'
-      - 'supabase/functions/reclass-mpesa-callback/**'
+  # Production deployment is deliberately manual until migration replay, upgrade,
+  # tenant isolation, payment and callback acceptance gates have been signed off.
   workflow_dispatch:
 
 concurrency:
