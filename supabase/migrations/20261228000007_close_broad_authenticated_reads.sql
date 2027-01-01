@@ -109,25 +109,25 @@ $$;
 
 -- Convert remaining intentionally authenticated read policies away from PUBLIC.
 DROP POLICY IF EXISTS fee_types_authenticated ON public.fee_types;
-CREATE POLICY fee_types_authenticated ON public.fee_types FOR SELECT TO authenticated USING (true);
+CREATE POLICY fee_types_authenticated ON public.fee_types FOR SELECT TO authenticated USING (tenant_id = current_setting('app.tenant_id', true)::uuid);
 
 DROP POLICY IF EXISTS calendar_authenticated ON public.school_calendar_events;
-CREATE POLICY calendar_authenticated ON public.school_calendar_events FOR SELECT TO authenticated USING (true);
+CREATE POLICY calendar_authenticated ON public.school_calendar_events FOR SELECT TO authenticated USING (tenant_id = current_setting('app.tenant_id', true)::uuid);
 
 DROP POLICY IF EXISTS occurrences_authenticated ON public.session_occurrences;
-CREATE POLICY occurrences_authenticated ON public.session_occurrences FOR SELECT TO authenticated USING (true);
+CREATE POLICY occurrences_authenticated ON public.session_occurrences FOR SELECT TO authenticated USING (tenant_id = current_setting('app.tenant_id', true)::uuid);
 
 DROP POLICY IF EXISTS sessions_authenticated ON public.sessions;
-CREATE POLICY sessions_authenticated ON public.sessions FOR SELECT TO authenticated USING (true);
+CREATE POLICY sessions_authenticated ON public.sessions FOR SELECT TO authenticated USING (tenant_id = current_setting('app.tenant_id', true)::uuid);
 
 DROP POLICY IF EXISTS sis_classes_authenticated ON public.sis_classes;
-CREATE POLICY sis_classes_authenticated ON public.sis_classes FOR SELECT TO authenticated USING (true);
+CREATE POLICY sis_classes_authenticated ON public.sis_classes FOR SELECT TO authenticated USING (tenant_id = current_setting('app.tenant_id', true)::uuid);
 
 DROP POLICY IF EXISTS subjects_authenticated ON public.subjects;
-CREATE POLICY subjects_authenticated ON public.subjects FOR SELECT TO authenticated USING (true);
+CREATE POLICY subjects_authenticated ON public.subjects FOR SELECT TO authenticated USING (tenant_id = current_setting('app.tenant_id', true)::uuid);
 
 DROP POLICY IF EXISTS terms_authenticated ON public.terms;
-CREATE POLICY terms_authenticated ON public.terms FOR SELECT TO authenticated USING (true);
+CREATE POLICY terms_authenticated ON public.terms FOR SELECT TO authenticated USING (tenant_id = current_setting('app.tenant_id', true)::uuid);
 
 DROP POLICY IF EXISTS user_roles_self ON public.user_roles;
 DROP POLICY IF EXISTS user_roles_self_read ON public.user_roles;
