@@ -81,4 +81,4 @@ BEGIN
 
   EXECUTE 'RESET ROLE';
 END
-$;
+$$;
