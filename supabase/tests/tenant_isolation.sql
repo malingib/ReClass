@@ -1,11 +1,13 @@
 -- Cross-tenant RLS isolation checks against the clean local Supabase database.
--- Fixtures are rolled back; no persistent data is created.
-BEGIN;
+-- A single DO statement is used because supabase db query executes one prepared
+-- statement per invocation. All fixtures and role changes are rolled back.
 
 DO $$
 DECLARE
   v_tenant_a uuid;
   v_tenant_b uuid := '20000000-0000-4000-8000-000000000002';
+  v_count integer;
+  v_other integer;
 BEGIN
   SELECT id INTO v_tenant_a
   FROM public.tenants
@@ -26,20 +28,9 @@ BEGIN
     ('90000000-0000-4000-8000-000000000002', v_tenant_b, 'CI Tenant B Subject', 'CI-B')
   ON CONFLICT (id) DO NOTHING;
 
-  PERFORM set_config('test.tenant_a', v_tenant_a::text, true);
-  PERFORM set_config('test.tenant_b', v_tenant_b::text, true);
-END
-$$;
+  PERFORM set_config('app.tenant_id', v_tenant_a::text, true);
+  EXECUTE 'SET LOCAL ROLE authenticated';
 
--- Simulate a direct authenticated PostgREST request scoped to tenant A.
-SET LOCAL ROLE authenticated;
-SELECT set_config('app.tenant_id', current_setting('test.tenant_a'), true);
-
-DO $$
-DECLARE
-  v_count integer;
-  v_visible_other integer;
-BEGIN
   SELECT count(*) INTO v_count
   FROM public.subjects
   WHERE id = '90000000-0000-4000-8000-000000000001';
@@ -47,23 +38,15 @@ BEGIN
     RAISE EXCEPTION 'tenant A cannot read its own subject; expected 1, got %', v_count;
   END IF;
 
-  SELECT count(*) INTO v_visible_other
+  SELECT count(*) INTO v_other
   FROM public.subjects
   WHERE id = '90000000-0000-4000-8000-000000000002';
-  IF v_visible_other <> 0 THEN
+  IF v_other <> 0 THEN
     RAISE EXCEPTION 'CROSS-TENANT READ LEAK: tenant A can read tenant B subject';
   END IF;
-END
-$$;
 
--- Switch the request context to tenant B and assert the inverse.
-SELECT set_config('app.tenant_id', current_setting('test.tenant_b'), true);
+  PERFORM set_config('app.tenant_id', v_tenant_b::text, true);
 
-DO $$
-DECLARE
-  v_count integer;
-  v_visible_other integer;
-BEGIN
   SELECT count(*) INTO v_count
   FROM public.subjects
   WHERE id = '90000000-0000-4000-8000-000000000002';
@@ -71,14 +54,13 @@ BEGIN
     RAISE EXCEPTION 'tenant B cannot read its own subject; expected 1, got %', v_count;
   END IF;
 
-  SELECT count(*) INTO v_visible_other
+  SELECT count(*) INTO v_other
   FROM public.subjects
   WHERE id = '90000000-0000-4000-8000-000000000001';
-  IF v_visible_other <> 0 THEN
+  IF v_other <> 0 THEN
     RAISE EXCEPTION 'CROSS-TENANT READ LEAK: tenant B can read tenant A subject';
   END IF;
+
+  EXECUTE 'RESET ROLE';
 END
 $$;
-
-RESET ROLE;
-ROLLBACK;
