@@ -76,19 +76,29 @@ $$;
 REVOKE EXECUTE ON FUNCTION public.review_teacher_attendance(uuid, uuid, text, text) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.review_teacher_attendance(uuid, uuid, text, text) TO authenticated;
 
--- Explicit service-role policies document the intended access for internal tables.
-DROP POLICY IF EXISTS schema_migrations_service_role_only ON public._schema_migrations;
-CREATE POLICY schema_migrations_service_role_only ON public._schema_migrations
-  FOR ALL TO service_role USING (true) WITH CHECK (true);
-
-DROP POLICY IF EXISTS domain_events_service_role_only ON public.domain_events;
-CREATE POLICY domain_events_service_role_only ON public.domain_events
-  FOR ALL TO service_role USING (true) WITH CHECK (true);
-
-DROP POLICY IF EXISTS impersonation_tokens_service_role_only ON public.impersonation_tokens;
-CREATE POLICY impersonation_tokens_service_role_only ON public.impersonation_tokens
-  FOR ALL TO service_role USING (true) WITH CHECK (true);
-
-DROP POLICY IF EXISTS rate_limits_service_role_only ON public.rate_limits;
-CREATE POLICY rate_limits_service_role_only ON public.rate_limits
-  FOR ALL TO service_role USING (true) WITH CHECK (true);
+-- Explicit service-role policies document intended access for internal tables.
+-- Some are platform-managed or optional and are absent from clean installations.
+DO $$
+DECLARE
+  tbl text;
+  policy_name text;
+  tables text[] := ARRAY[
+    '_schema_migrations',
+    'domain_events',
+    'impersonation_tokens',
+    'rate_limits'
+  ];
+BEGIN
+  FOREACH tbl IN ARRAY tables LOOP
+    IF to_regclass(format('public.%I', tbl)) IS NOT NULL THEN
+      policy_name := tbl || '_service_role_only';
+      EXECUTE format('ALTER TABLE public.%I ENABLE ROW LEVEL SECURITY', tbl);
+      EXECUTE format('DROP POLICY IF EXISTS %I ON public.%I', policy_name, tbl);
+      EXECUTE format(
+        'CREATE POLICY %I ON public.%I FOR ALL TO service_role USING (true) WITH CHECK (true)',
+        policy_name, tbl
+      );
+    END IF;
+  END LOOP;
+END
+$$;
