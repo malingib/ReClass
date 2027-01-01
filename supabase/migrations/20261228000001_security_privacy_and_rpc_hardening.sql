@@ -74,7 +74,7 @@ CREATE POLICY guardians_staff_or_self_read
       WHERE p.id = guardians_link.parent_id
         AND p.profile_id = auth.uid()
         AND p.deleted_at IS NULL
-    )
+    ))
   );
 
 DROP POLICY IF EXISTS teachers_authenticated ON public.teachers;
@@ -106,6 +106,7 @@ CREATE POLICY payroll_runs_finance_or_self_view
     OR EXISTS (
       SELECT 1 FROM public.teachers t
       WHERE t.id = payroll_runs.teacher_id
+        AND t.tenant_id = payroll_runs.tenant_id
         AND t.profile_id = auth.uid()
         AND t.deleted_at IS NULL
     ))
