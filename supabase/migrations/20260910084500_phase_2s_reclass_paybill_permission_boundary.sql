@@ -1,12 +1,6 @@
 create or replace function public.current_user_has_reclass_permission(p_permission text)
 returns boolean language sql stable security definer set search_path to 'public' as $$
-  select exists (
-    select 1 from public.user_roles ur
-    join public.role_permissions rp on rp.role = ur.role
-    join public.permissions p on p.id = rp.permission_id
-    where ur.user_id = auth.uid()
-      and (ur.role = 'super_admin' or p.code = p_permission)
-  )
+  select public.current_user_has_permission(p_permission)
   or exists (
     select 1
     from public.reclass_committee_assignments a
