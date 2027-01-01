@@ -331,17 +331,31 @@ GRANT EXECUTE ON FUNCTION public.approve_teacher_attendance(uuid, text, text) TO
 -- grant_waiver was removed by the invoice lifecycle migration; no RPC remains to revoke.
 
 -- 5. Pin search_path on functions flagged by the database linter.
-ALTER FUNCTION public.enqueue_payment_reminders() SET search_path = pg_catalog, public;
--- get_dashboard_counts is absent from this migration chain; do not alter a non-existent RPC.
-ALTER FUNCTION public.get_attendance_overview(date, date) SET search_path = pg_catalog, public;
-ALTER FUNCTION public.get_admin_dashboard_stats() SET search_path = pg_catalog, public;
-ALTER FUNCTION public.validate_remedial_paybill_operator(uuid, text, smallint) SET search_path = pg_catalog, public;
-ALTER FUNCTION public.validate_reclass_committee_role_assignment(uuid, uuid) SET search_path = pg_catalog, public;
-ALTER FUNCTION public.validate_reclass_paybill_role_operator(uuid, text, smallint) SET search_path = pg_catalog, public;
-ALTER FUNCTION public.enqueue_session_reminders() SET search_path = pg_catalog, public;
-ALTER FUNCTION public.notify_unmatched_deposit() SET search_path = pg_catalog, public;
-ALTER FUNCTION public.notify_attendance_marked() SET search_path = pg_catalog, public;
-ALTER FUNCTION public.notify_session_allocation() SET search_path = pg_catalog, public;
+-- Historical deployments differ in which optional RPC overloads exist.
+DO $$
+DECLARE
+  fn text;
+  signatures text[] := ARRAY[
+    'public.enqueue_payment_reminders()',
+    'public.get_dashboard_counts(date,date)',
+    'public.get_attendance_overview(date,date)',
+    'public.get_admin_dashboard_stats()',
+    'public.validate_remedial_paybill_operator(uuid,text,smallint)',
+    'public.validate_reclass_committee_role_assignment(uuid,uuid)',
+    'public.validate_reclass_paybill_role_operator(uuid,text,smallint)',
+    'public.enqueue_session_reminders()',
+    'public.notify_unmatched_deposit()',
+    'public.notify_attendance_marked()',
+    'public.notify_session_allocation()'
+  ];
+BEGIN
+  FOREACH fn IN ARRAY signatures LOOP
+    IF to_regprocedure(fn) IS NOT NULL THEN
+      EXECUTE format('ALTER FUNCTION %s SET search_path = pg_catalog, public', to_regprocedure(fn));
+    END IF;
+  END LOOP;
+END
+$$;
 
 -- 6. Views must run with the querying user's permissions and underlying RLS.
 ALTER VIEW public.v_payroll_weekly SET (security_invoker = true);
