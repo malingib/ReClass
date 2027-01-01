@@ -106,7 +106,7 @@ BEGIN
 
   IF to_regclass('public.comm_announcements') IS NOT NULL THEN
     EXECUTE 'DROP POLICY IF EXISTS comm_announcements_authenticated ON public.comm_announcements';
-    EXECUTE 'CREATE POLICY comm_announcements_authenticated ON public.comm_announcements FOR SELECT TO authenticated USING (tenant_id = current_setting(''app.tenant_id'', true)::uuid)'
+    EXECUTE 'CREATE POLICY comm_announcements_authenticated ON public.comm_announcements FOR SELECT TO authenticated USING (tenant_id = current_setting(''app.tenant_id'', true)::uuid)';
   END IF;
 END
 $$;
