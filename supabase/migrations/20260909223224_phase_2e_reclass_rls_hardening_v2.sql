@@ -13,7 +13,7 @@ as $$
     where ur.user_id = auth.uid()
       and ur.role = p_role
   );
-$;
+$$;
 
 -- Compatibility permission helpers required by later historical RLS migrations.
 -- This is deliberately a legacy single-school role map so clean replay remains
