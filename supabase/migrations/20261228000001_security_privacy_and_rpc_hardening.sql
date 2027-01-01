@@ -115,18 +115,33 @@ CREATE POLICY invoices_finance_view
   ON public.invoices FOR SELECT TO authenticated
   USING (public.current_user_has_permission('school.finance.view'));
 
--- 3. Protect internal queues and platform metadata.
--- Supabase's migration ledger is stored in the supabase_migrations schema.
--- The legacy public._schema_migrations table is not part of clean deployments,
--- so it must not be referenced here.
-ALTER TABLE public.domain_events ENABLE ROW LEVEL SECURITY;
-REVOKE ALL ON public.domain_events FROM anon, authenticated;
+-- 3. Protect internal queues and optional platform metadata tables.
+-- Supabase's migration ledger is managed outside the public application schema.
+-- Some deployed environments may retain a legacy public._schema_migrations
+-- table; guard it dynamically so a clean replay does not require it.
+DO $$
+BEGIN
+  IF to_regclass('public._schema_migrations') IS NOT NULL THEN
+    EXECUTE 'ALTER TABLE public._schema_migrations ENABLE ROW LEVEL SECURITY';
+    REVOKE ALL ON TABLE public._schema_migrations FROM anon, authenticated;
+  END IF;
 
-ALTER TABLE public.impersonation_tokens ENABLE ROW LEVEL SECURITY;
-REVOKE ALL ON public.impersonation_tokens FROM anon, authenticated;
+  IF to_regclass('public.domain_events') IS NOT NULL THEN
+    EXECUTE 'ALTER TABLE public.domain_events ENABLE ROW LEVEL SECURITY';
+    REVOKE ALL ON TABLE public.domain_events FROM anon, authenticated;
+  END IF;
 
-ALTER TABLE public.rate_limits ENABLE ROW LEVEL SECURITY;
-REVOKE ALL ON public.rate_limits FROM anon, authenticated;
+  IF to_regclass('public.impersonation_tokens') IS NOT NULL THEN
+    EXECUTE 'ALTER TABLE public.impersonation_tokens ENABLE ROW LEVEL SECURITY';
+    REVOKE ALL ON TABLE public.impersonation_tokens FROM anon, authenticated;
+  END IF;
+
+  IF to_regclass('public.rate_limits') IS NOT NULL THEN
+    EXECUTE 'ALTER TABLE public.rate_limits ENABLE ROW LEVEL SECURITY';
+    REVOKE ALL ON TABLE public.rate_limits FROM anon, authenticated;
+  END IF;
+END
+$$;
 
 -- Notification delivery rows are visible only to the recipient or settings administrators.
 ALTER TABLE public.notification_deliveries ENABLE ROW LEVEL SECURITY;
