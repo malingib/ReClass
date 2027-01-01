@@ -1,6 +1,15 @@
 -- Phase 2G: ReClass authorization regression hardening
 -- Align committee authorization helpers with the actual ReClass assignment model.
 
+-- Phase 2G runs before the later Phase 2D lifecycle migration. Bootstrap the
+-- dated-assignment columns here because the authorization predicates below
+-- depend on them; Phase 2D retains the same idempotent declarations.
+alter table public.reclass_committee_assignments
+  add column if not exists effective_from date not null default current_date,
+  add column if not exists effective_to date,
+  add column if not exists notes text;
+
+
 create or replace function public.can_manage_reclass_committee()
 returns boolean
 language sql stable security definer
