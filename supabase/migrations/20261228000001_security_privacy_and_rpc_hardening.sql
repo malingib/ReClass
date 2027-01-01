@@ -115,18 +115,33 @@ CREATE POLICY invoices_finance_view
   ON public.invoices FOR SELECT TO authenticated
   USING (public.current_user_has_permission('school.finance.view'));
 
--- 3. Protect internal queues, impersonation material and migration metadata.
-ALTER TABLE public._schema_migrations ENABLE ROW LEVEL SECURITY;
-REVOKE ALL ON public._schema_migrations FROM anon, authenticated;
+-- 3. Protect internal queues and optional platform metadata tables.
+-- Supabase's migration ledger lives in the supabase_migrations schema; some
+-- deployed environments also have a legacy public._schema_migrations table.
+-- Do not assume that legacy table exists in a clean replay.
+DO $
+BEGIN
+  IF to_regclass('public._schema_migrations') IS NOT NULL THEN
+    ALTER TABLE public._schema_migrations ENABLE ROW LEVEL SECURITY;
+    REVOKE ALL ON public._schema_migrations FROM anon, authenticated;
+  END IF;
 
-ALTER TABLE public.domain_events ENABLE ROW LEVEL SECURITY;
-REVOKE ALL ON public.domain_events FROM anon, authenticated;
+  IF to_regclass('public.domain_events') IS NOT NULL THEN
+    ALTER TABLE public.domain_events ENABLE ROW LEVEL SECURITY;
+    REVOKE ALL ON public.domain_events FROM anon, authenticated;
+  END IF;
 
-ALTER TABLE public.impersonation_tokens ENABLE ROW LEVEL SECURITY;
-REVOKE ALL ON public.impersonation_tokens FROM anon, authenticated;
+  IF to_regclass('public.impersonation_tokens') IS NOT NULL THEN
+    ALTER TABLE public.impersonation_tokens ENABLE ROW LEVEL SECURITY;
+    REVOKE ALL ON public.impersonation_tokens FROM anon, authenticated;
+  END IF;
 
-ALTER TABLE public.rate_limits ENABLE ROW LEVEL SECURITY;
-REVOKE ALL ON public.rate_limits FROM anon, authenticated;
+  IF to_regclass('public.rate_limits') IS NOT NULL THEN
+    ALTER TABLE public.rate_limits ENABLE ROW LEVEL SECURITY;
+    REVOKE ALL ON public.rate_limits FROM anon, authenticated;
+  END IF;
+END
+$;
 
 -- Notification delivery rows are visible only to the recipient or settings administrators.
 ALTER TABLE public.notification_deliveries ENABLE ROW LEVEL SECURITY;
