@@ -15,13 +15,39 @@ create unique index if not exists uq_reclass_committee_assignment_profile_role_a
 create unique index if not exists uq_reclass_committee_right_assignment_key
   on public.reclass_committee_rights (assignment_id, right_key);
 
+-- The legacy roles table does not guarantee a UNIQUE(name) constraint.
+-- Use an update plus guarded inserts so clean replay does not depend on an
+-- undeclared conflict target. Existing role IDs and their assignments remain intact.
+update public.reclass_committee_roles
+set
+  description = case name
+    when 'ReClass Chair' then 'Leads the ReClass committee and oversees committee operations.'
+    when 'ReClass Secretary' then 'Maintains committee records, appointments and operational follow-up.'
+    when 'ReClass Treasurer' then 'Oversees ReClass financial operations and payment controls.'
+    when 'ReClass Committee Member' then 'Participates in ReClass committee review and decisions.'
+    else description
+  end,
+  active = true
+where name in (
+  'ReClass Chair',
+  'ReClass Secretary',
+  'ReClass Treasurer',
+  'ReClass Committee Member'
+);
+
 insert into public.reclass_committee_roles (name, description, active)
-values
-  ('ReClass Chair', 'Leads the ReClass committee and oversees committee operations.', true),
-  ('ReClass Secretary', 'Maintains committee records, appointments and operational follow-up.', true),
-  ('ReClass Treasurer', 'Oversees ReClass financial operations and payment controls.', true),
-  ('ReClass Committee Member', 'Participates in ReClass committee review and decisions.', true)
-on conflict (name) do update set description = excluded.description, active = true;
+select seed.name, seed.description, true
+from (values
+  ('ReClass Chair', 'Leads the ReClass committee and oversees committee operations.'),
+  ('ReClass Secretary', 'Maintains committee records, appointments and operational follow-up.'),
+  ('ReClass Treasurer', 'Oversees ReClass financial operations and payment controls.'),
+  ('ReClass Committee Member', 'Participates in ReClass committee review and decisions.')
+) as seed(name, description)
+where not exists (
+  select 1
+  from public.reclass_committee_roles existing
+  where existing.name = seed.name
+);
 
 alter table public.user_roles drop constraint if exists user_roles_role_check;
 alter table public.user_roles add constraint user_roles_role_check check (role = any (array[
