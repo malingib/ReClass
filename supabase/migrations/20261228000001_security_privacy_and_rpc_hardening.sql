@@ -19,7 +19,7 @@ AS $$
       WHERE gl.student_id = p_student_id
         AND p.profile_id = auth.uid()
         AND p.deleted_at IS NULL
-    )
+    ))
   );
 $$;
 REVOKE ALL ON FUNCTION public.current_user_can_view_student(uuid) FROM PUBLIC, anon;
@@ -29,31 +29,33 @@ DROP POLICY IF EXISTS students_authenticated ON public.students;
 DROP POLICY IF EXISTS students_staff_and_guardian_read ON public.students;
 CREATE POLICY students_staff_and_guardian_read
   ON public.students FOR SELECT TO authenticated
-  USING (public.current_user_can_view_student(id));
+  USING (tenant_id = current_setting('app.tenant_id', true)::uuid AND public.current_user_can_view_student(id));
 
 DROP POLICY IF EXISTS profiles_authenticated ON public.profiles;
 DROP POLICY IF EXISTS profiles_self_or_authorized_directory ON public.profiles;
 CREATE POLICY profiles_self_or_authorized_directory
   ON public.profiles FOR SELECT TO authenticated
   USING (
-    id = auth.uid()
+    tenant_id = current_setting('app.tenant_id', true)::uuid
+    AND (id = auth.uid()
     OR public.current_user_has_any_permission(
       ARRAY['users.manage', 'reclass.committee.manage', 'reclass.committee.view']::text[]
-    )
+    ))
   );
 
 DROP POLICY IF EXISTS parents_authenticated ON public.parents;
 DROP POLICY IF EXISTS parents_staff_or_self_read ON public.parents;
 CREATE POLICY parents_staff_or_self_read
   ON public.parents FOR SELECT TO authenticated
-  USING (public.current_user_is_staff() OR profile_id = auth.uid());
+  USING (tenant_id = current_setting('app.tenant_id', true)::uuid AND (public.current_user_is_staff() OR profile_id = auth.uid()));
 
 DROP POLICY IF EXISTS guardians_authenticated ON public.guardians_link;
 DROP POLICY IF EXISTS guardians_staff_or_self_read ON public.guardians_link;
 CREATE POLICY guardians_staff_or_self_read
   ON public.guardians_link FOR SELECT TO authenticated
   USING (
-    public.current_user_is_staff()
+    tenant_id = current_setting('app.tenant_id', true)::uuid
+    AND (public.current_user_is_staff()
     OR EXISTS (
       SELECT 1 FROM public.parents p
       WHERE p.id = guardians_link.parent_id
@@ -73,7 +75,7 @@ DROP POLICY IF EXISTS expenses_authenticated ON public.expenses;
 DROP POLICY IF EXISTS expenses_finance_view ON public.expenses;
 CREATE POLICY expenses_finance_view
   ON public.expenses FOR SELECT TO authenticated
-  USING (public.current_user_has_permission('school.finance.view'));
+  USING (tenant_id = current_setting('app.tenant_id', true)::uuid AND public.current_user_has_permission('school.finance.view'));
 
 DROP POLICY IF EXISTS other_income_authenticated ON public.other_income;
 DROP POLICY IF EXISTS other_income_finance_view ON public.other_income;
@@ -86,20 +88,21 @@ DROP POLICY IF EXISTS payroll_runs_finance_or_self_view ON public.payroll_runs;
 CREATE POLICY payroll_runs_finance_or_self_view
   ON public.payroll_runs FOR SELECT TO authenticated
   USING (
-    public.current_user_has_permission('school.finance.view')
+    tenant_id = current_setting('app.tenant_id', true)::uuid
+    AND (public.current_user_has_permission('school.finance.view')
     OR EXISTS (
       SELECT 1 FROM public.teachers t
       WHERE t.id = payroll_runs.teacher_id
         AND t.profile_id = auth.uid()
         AND t.deleted_at IS NULL
-    )
+    ))
   );
 
 DROP POLICY IF EXISTS audit_log_authenticated ON public.audit_log;
 DROP POLICY IF EXISTS audit_log_authorized_read ON public.audit_log;
 CREATE POLICY audit_log_authorized_read
   ON public.audit_log FOR SELECT TO authenticated
-  USING (public.current_user_has_permission('audit.view'));
+  USING (tenant_id = current_setting('app.tenant_id', true)::uuid AND public.current_user_has_permission('audit.view'));
 
 ALTER TABLE public.audit_logs ENABLE ROW LEVEL SECURITY;
 DROP POLICY IF EXISTS audit_logs_authorized_read ON public.audit_logs;
@@ -150,8 +153,9 @@ DROP POLICY IF EXISTS notification_deliveries_recipient_or_admin_read ON public.
 CREATE POLICY notification_deliveries_recipient_or_admin_read
   ON public.notification_deliveries FOR SELECT TO authenticated
   USING (
-    recipient_profile_id = auth.uid()
-    OR public.current_user_has_permission('settings.manage')
+    tenant_id = current_setting('app.tenant_id', true)::uuid
+    AND (recipient_profile_id = auth.uid()
+    OR public.current_user_has_permission('settings.manage'))
   );
 
 ALTER TABLE public.notification_templates ENABLE ROW LEVEL SECURITY;
@@ -159,12 +163,12 @@ REVOKE ALL ON public.notification_templates FROM anon;
 DROP POLICY IF EXISTS notification_templates_settings_read ON public.notification_templates;
 CREATE POLICY notification_templates_settings_read
   ON public.notification_templates FOR SELECT TO authenticated
-  USING (public.current_user_has_permission('settings.manage'));
+  USING (tenant_id = current_setting('app.tenant_id', true)::uuid AND public.current_user_has_permission('settings.manage'));
 DROP POLICY IF EXISTS notification_templates_settings_manage ON public.notification_templates;
 CREATE POLICY notification_templates_settings_manage
   ON public.notification_templates FOR ALL TO authenticated
-  USING (public.current_user_has_permission('settings.manage'))
-  WITH CHECK (public.current_user_has_permission('settings.manage'));
+  USING (tenant_id = current_setting('app.tenant_id', true)::uuid AND public.current_user_has_permission('settings.manage'))
+  WITH CHECK (tenant_id = current_setting('app.tenant_id', true)::uuid AND public.current_user_has_permission('settings.manage'));
 
 ALTER TABLE public.notification_triggers ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON public.notification_triggers FROM anon;
