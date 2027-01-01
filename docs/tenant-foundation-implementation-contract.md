@@ -117,3 +117,30 @@ No step in this document authorizes a production schema change, deployment, or r
 - Clean database replay currently fails in historical migration `20260909223224_phase_2e_reclass_rls_hardening_v2.sql`; the role helper terminator is being corrected and replay must be rerun.
 - The migration chain contains a later historical tenancy-removal migration; a forward migration must explicitly restore the approved shared-tenant architecture without rewriting production history.
 - Supabase CLI is not available in this working session. The executable migration must be generated with `supabase migration new <name>` in the repository environment, then reviewed and replayed. This contract is not a substitute for that migration.
+
+
+## Credential-vault compatibility findings (production, read-only)
+
+The existing `public.credentials` design must be migrated deliberately; simply adding an integration assignment table is insufficient.
+
+Observed production constraints and functions:
+- `credentials.scope` is currently limited to `tenant` or `platform`.
+- `credentials.purpose` is currently limited to `school_send` or `platform_billing`.
+- Existing uniqueness is global on `(provider, environment, scope)`; both a unique constraint and a duplicate unique index exist.
+- Existing `resolve_credential(provider, allow_sandbox)` selects by provider/purpose globally, not by tenant or domain.
+- Existing `resolve_reclass_mpesa_credential(allow_sandbox)` selects the first active tenant-scoped M-Pesa credential globally, without tenant or domain.
+- Existing `decrypt_reclass_mpesa_credential(id)` validates only scope/provider/purpose/active state; it does not validate tenant/domain ownership.
+- Existing `decrypt_credential(id)` likewise checks purpose/active state but has no tenant/domain argument.
+- Existing vault encryption uses the `reclass_kek` secret and pgcrypto; preserve the current encrypted payload format until a reviewed rotation/migration plan exists.
+- The current inventory has only platform-scoped, untested dummy MobiWave SMS and M-Pesa entries. No usable tenant-specific credentials were observed.
+
+Required forward design:
+1. Add explicit `tenant_id` and `domain` ownership to tenant-scoped credentials. Platform credentials remain platform-scoped and cannot satisfy tenant/domain lookups.
+2. Replace global tenant credential resolution with a signature requiring `tenant_id`, `domain`, provider, purpose and environment policy. Verify the caller's membership/permission inside the resolver or restrict execution to a trusted server-only path that passes a persisted payment intent ID.
+3. Decryption must validate the same ownership tuple before returning secrets. Do not expose raw decrypted values to browser clients.
+4. Replace global uniqueness with separate partial unique indexes: one for platform credentials and one for tenant/domain/provider/environment/purpose credentials. Review and remove the duplicate legacy unique index only after confirming the replacement constraint and all dependent code.
+5. Expand purpose/provider constraints only as part of the integration model, not by weakening them to arbitrary text.
+6. Bind Daraja shortcode/Paybill/Till, callback settings, environment and credential reference together in one tenant+domain integration record. Do not store secrets in the non-secret configuration JSON.
+7. Ensure the callback worker resolves credentials from the trusted persisted checkout/payment intent, not from a callback-provided tenant, domain, provider or credential ID.
+8. Ensure SMS delivery resolves both the tenant+domain sender assignment and the tenant+domain provider credential. Missing either must fail closed; no global tenant credential or sender fallback.
+9. Add tests proving Tenant A School and Tenant A ReClass cannot resolve each other's credentials unless an explicit shared assignment exists; Tenant B cannot resolve either; platform credentials never resolve for tenant traffic.
