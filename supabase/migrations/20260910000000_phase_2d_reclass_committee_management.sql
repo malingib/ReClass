@@ -15,39 +15,50 @@ create unique index if not exists uq_reclass_committee_assignment_profile_role_a
 create unique index if not exists uq_reclass_committee_right_assignment_key
   on public.reclass_committee_rights (assignment_id, right_key);
 
--- The legacy roles table does not guarantee a UNIQUE(name) constraint.
--- Use an update plus guarded inserts so clean replay does not depend on an
--- undeclared conflict target. Existing role IDs and their assignments remain intact.
-update public.reclass_committee_roles
-set
-  description = case name
-    when 'ReClass Chair' then 'Leads the ReClass committee and oversees committee operations.'
-    when 'ReClass Secretary' then 'Maintains committee records, appointments and operational follow-up.'
-    when 'ReClass Treasurer' then 'Oversees ReClass financial operations and payment controls.'
-    when 'ReClass Committee Member' then 'Participates in ReClass committee review and decisions.'
-    else description
-  end,
-  active = true
-where name in (
-  'ReClass Chair',
-  'ReClass Secretary',
-  'ReClass Treasurer',
-  'ReClass Committee Member'
-);
+-- Committee role definitions are tenant-owned. Historical clean replays may
+-- reach this migration without a tenant row because the old tenancy migrations
+-- did not seed one. Create the legacy pilot tenant only when the table is empty;
+-- preserve every existing tenant and seed roles independently for each tenant.
+insert into public.tenants (name, slug)
+select 'Malingi High School', 'malingi-high'
+where not exists (
+  select 1 from public.tenants where deleted_at is null
+)
+on conflict (slug) do nothing;
 
-insert into public.reclass_committee_roles (name, description, active)
-select seed.name, seed.description, true
-from (values
+-- Update existing definitions within their tenant, then add only missing
+-- tenant/role pairs. No role IDs or existing assignments are replaced.
+update public.reclass_committee_roles existing
+set
+  description = seed.description,
+  active = true
+from public.tenants tenant
+join (values
+  ('ReClass Chair', 'Leads the ReClass committee and oversees committee operations.'),
+  ('ReClass Secretary', 'Maintains committee records, appointments and operational follow-up.'),
+  ('ReClass Treasurer', 'Oversees ReClass financial operations and payment controls.'),
+  ('ReClass Committee Member', 'Participates in ReClass committee review and decisions.')
+) as seed(name, description) on true
+where existing.tenant_id = tenant.id
+  and existing.name = seed.name
+  and tenant.deleted_at is null;
+
+insert into public.reclass_committee_roles (tenant_id, name, description, active)
+select tenant.id, seed.name, seed.description, true
+from public.tenants tenant
+cross join (values
   ('ReClass Chair', 'Leads the ReClass committee and oversees committee operations.'),
   ('ReClass Secretary', 'Maintains committee records, appointments and operational follow-up.'),
   ('ReClass Treasurer', 'Oversees ReClass financial operations and payment controls.'),
   ('ReClass Committee Member', 'Participates in ReClass committee review and decisions.')
 ) as seed(name, description)
-where not exists (
-  select 1
-  from public.reclass_committee_roles existing
-  where existing.name = seed.name
-);
+where tenant.deleted_at is null
+  and not exists (
+    select 1
+    from public.reclass_committee_roles existing
+    where existing.tenant_id = tenant.id
+      and existing.name = seed.name
+  );
 
 alter table public.user_roles drop constraint if exists user_roles_role_check;
 alter table public.user_roles add constraint user_roles_role_check check (role = any (array[
