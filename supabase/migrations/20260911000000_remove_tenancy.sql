@@ -90,12 +90,8 @@ CREATE TABLE IF NOT EXISTS public.school_settings (
 CREATE UNIQUE INDEX IF NOT EXISTS school_settings_tenant_slug_uidx
   ON public.school_settings (tenant_id, slug);
 
+-- Default deny until tenant membership authorization is wired to this table.
 ALTER TABLE public.school_settings ENABLE ROW LEVEL SECURITY;
-DROP POLICY IF EXISTS school_settings_tenant_access ON public.school_settings;
-CREATE POLICY school_settings_tenant_access
-  ON public.school_settings FOR ALL TO authenticated
-  USING (tenant_id = nullif(current_setting('app.tenant_id', true), '')::uuid)
-  WITH CHECK (tenant_id = nullif(current_setting('app.tenant_id', true), '')::uuid);
 
 -- Guard the tenancy foundation; never silently convert this database to
 -- single-school mode.
