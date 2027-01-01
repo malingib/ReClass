@@ -11,8 +11,8 @@ USING (
   )
 );
 
-DROP POLICY IF EXISTS role_permissions_authenticated_read ON public.role_permissions;
-CREATE POLICY role_permissions_authenticated_read ON public.role_permissions FOR SELECT TO authenticated USING (true);
+-- role_permissions is not part of this schema version; permission checks use the
+-- canonical current_user_has_permission() RPCs instead.
 
 DROP POLICY IF EXISTS profiles_self_or_authorized_directory ON public.profiles;
 CREATE POLICY profiles_self_or_authorized_directory ON public.profiles FOR SELECT TO authenticated
