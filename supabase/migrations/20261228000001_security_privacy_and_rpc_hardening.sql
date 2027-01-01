@@ -10,16 +10,29 @@ STABLE
 SECURITY DEFINER
 SET search_path = pg_catalog, public
 AS $$
-  SELECT p_student_id IS NOT NULL AND (
-    public.current_user_is_staff()
-    OR EXISTS (
-      SELECT 1
-      FROM public.guardians_link gl
-      JOIN public.parents p ON p.id = gl.parent_id
-      WHERE gl.student_id = p_student_id
-        AND p.profile_id = auth.uid()
-        AND p.deleted_at IS NULL
-    ))
+  SELECT p_student_id IS NOT NULL AND EXISTS (
+    SELECT 1
+    FROM public.students s
+    WHERE s.id = p_student_id
+      AND s.tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid
+      AND (
+        EXISTS (
+          SELECT 1 FROM public.user_roles ur
+          WHERE ur.user_id = auth.uid()
+            AND ur.tenant_id = s.tenant_id
+            AND ur.role IN ('super_admin','school_admin','principal','teacher','bursar','payroll')
+        )
+        OR EXISTS (
+          SELECT 1
+          FROM public.guardians_link gl
+          JOIN public.parents p ON p.id = gl.parent_id
+          WHERE gl.student_id = s.id
+            AND gl.tenant_id = s.tenant_id
+            AND p.tenant_id = s.tenant_id
+            AND p.profile_id = auth.uid()
+            AND p.deleted_at IS NULL
+        )
+      )
   );
 $$;
 REVOKE ALL ON FUNCTION public.current_user_can_view_student(uuid) FROM PUBLIC, anon;
@@ -68,7 +81,7 @@ DROP POLICY IF EXISTS teachers_authenticated ON public.teachers;
 DROP POLICY IF EXISTS teachers_staff_or_self_read ON public.teachers;
 CREATE POLICY teachers_staff_or_self_read
   ON public.teachers FOR SELECT TO authenticated
-  USING (public.current_user_is_staff() OR profile_id = auth.uid());
+  USING (tenant_id = current_setting('app.tenant_id', true)::uuid AND (public.current_user_is_staff() OR profile_id = auth.uid()));
 
 -- 2. Financial, payroll and audit data must not be readable by every signed-in user.
 DROP POLICY IF EXISTS expenses_authenticated ON public.expenses;
@@ -81,7 +94,7 @@ DROP POLICY IF EXISTS other_income_authenticated ON public.other_income;
 DROP POLICY IF EXISTS other_income_finance_view ON public.other_income;
 CREATE POLICY other_income_finance_view
   ON public.other_income FOR SELECT TO authenticated
-  USING (public.current_user_has_permission('school.finance.view'));
+  USING (tenant_id = current_setting('app.tenant_id', true)::uuid AND public.current_user_has_permission('school.finance.view'));
 
 DROP POLICY IF EXISTS payroll_runs_authenticated ON public.payroll_runs;
 DROP POLICY IF EXISTS payroll_runs_finance_or_self_view ON public.payroll_runs;
@@ -108,7 +121,7 @@ ALTER TABLE public.audit_logs ENABLE ROW LEVEL SECURITY;
 DROP POLICY IF EXISTS audit_logs_authorized_read ON public.audit_logs;
 CREATE POLICY audit_logs_authorized_read
   ON public.audit_logs FOR SELECT TO authenticated
-  USING (public.current_user_has_permission('audit.view'));
+  USING (tenant_id = current_setting('app.tenant_id', true)::uuid AND public.current_user_has_permission('audit.view'));
 
 -- Invoices are a legacy read-only finance screen; mutations remain unavailable to browser roles.
 ALTER TABLE public.invoices ENABLE ROW LEVEL SECURITY;
@@ -116,7 +129,7 @@ REVOKE ALL ON public.invoices FROM anon;
 DROP POLICY IF EXISTS invoices_finance_view ON public.invoices;
 CREATE POLICY invoices_finance_view
   ON public.invoices FOR SELECT TO authenticated
-  USING (public.current_user_has_permission('school.finance.view'));
+  USING (tenant_id = current_setting('app.tenant_id', true)::uuid AND public.current_user_has_permission('school.finance.view'));
 
 -- 3. Protect internal queues and optional platform metadata tables.
 -- Supabase's migration ledger is managed outside the public application schema.
@@ -175,12 +188,12 @@ REVOKE ALL ON public.notification_triggers FROM anon;
 DROP POLICY IF EXISTS notification_triggers_settings_read ON public.notification_triggers;
 CREATE POLICY notification_triggers_settings_read
   ON public.notification_triggers FOR SELECT TO authenticated
-  USING (public.current_user_has_permission('settings.manage'));
+  USING (tenant_id = current_setting('app.tenant_id', true)::uuid AND public.current_user_has_permission('settings.manage'));
 DROP POLICY IF EXISTS notification_triggers_settings_manage ON public.notification_triggers;
 CREATE POLICY notification_triggers_settings_manage
   ON public.notification_triggers FOR ALL TO authenticated
-  USING (public.current_user_has_permission('settings.manage'))
-  WITH CHECK (public.current_user_has_permission('settings.manage'));
+  USING (tenant_id = current_setting('app.tenant_id', true)::uuid AND public.current_user_has_permission('settings.manage'))
+  WITH CHECK (tenant_id = current_setting('app.tenant_id', true)::uuid AND public.current_user_has_permission('settings.manage'));
 
 -- 4. Harden exposed SECURITY DEFINER RPCs.
 CREATE OR REPLACE FUNCTION public.aggregate_payroll_counts(
